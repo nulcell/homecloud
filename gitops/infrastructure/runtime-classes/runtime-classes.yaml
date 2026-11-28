@@ -1,0 +1,17 @@
+# Kata: each pod in its own Cloud Hypervisor microVM (own kernel). Strongest isolation; costs a VM per pod.
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: kata
+handler: kata
+overhead:
+  podFixed:
+    memory: 130Mi
+    cpu: 250m
+# gVisor is off (Talos extension commented out in cluster/talos/schematic.yaml) to keep user namespaces disabled.
+# ---
+# apiVersion: node.k8s.io/v1
+# kind: RuntimeClass
+# metadata:
+#   name: gvisor
+# handler: runsc
