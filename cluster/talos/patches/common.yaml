@@ -32,6 +32,12 @@ volumeType: directory
 apiVersion: v1alpha1
 kind: KernelModuleConfig
 name: iscsi_tcp # Longhorn
+# ---
+# # gVisor (runsc) needs unprivileged user namespaces; Talos keeps them off (KSPP). Off with the gvisor extension.
+# apiVersion: v1alpha1
+# kind: SysctlConfig
+# params:
+#   user.max_user_namespaces: "11255"
 ---
 # CRI, kubelet and pods run in their own PID + mount namespace, away from machined. Takes effect on reboot.
 apiVersion: v1alpha1

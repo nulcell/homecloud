@@ -35,7 +35,7 @@ At [factory.talos.dev](https://factory.talos.dev/), pick `Bare-metal`, latest st
 - `siderolabs/{amd,intel}-ucode` matching your CPU
 - `siderolabs/amdgpu` if you need GPU passthrough
 
-Record the **schematic ID** - required for upgrades; the full schematic is in [`../talos/README.md`](../talos/README.md#image-schematic). Boot the ISO; Talos waits in maintenance mode for a config.
+Or skip the UI: `mise run talos:schematic` posts [`../talos/schematic.yaml`](../talos/schematic.yaml) and prints the ID. Put it in `SCHEMATIC_ID`. Boot the ISO; Talos waits in maintenance mode for a config.
 
 ## 2. Generate cluster config
 

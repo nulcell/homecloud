@@ -1,0 +1,13 @@
+# Talos Image Factory schematic. `mise run talos:schematic` posts it and prints the ID for SCHEMATIC_ID.
+customization:
+  extraKernelArgs:
+    - -lockdown # drop the default, then set it explicitly
+    - lockdown=integrity
+  systemExtensions:
+    officialExtensions:
+      - siderolabs/amd-ucode
+      - siderolabs/amdgpu
+      # - siderolabs/gvisor # off: needs unprivileged user namespaces (see patches/common.yaml)
+      - siderolabs/iscsi-tools # Longhorn
+      - siderolabs/kata-containers # RuntimeClass kata
+      - siderolabs/util-linux-tools # Longhorn

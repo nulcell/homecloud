@@ -6,6 +6,7 @@ Machine-config patches for the Talos cluster. First install: [../docs/bootstrap.
 
 ```
 talos/
+├── schematic.yaml         # Image Factory schematic -> SCHEMATIC_ID
 ├── patches/
 │   ├── common.yaml        # every node: DNS, NTP, kubelet, node IP, Longhorn user volume, iSCSI module, workload isolation
 │   └── controlplane.yaml  # control plane: certSANs, etcd, apiserver, controller-manager/scheduler, VIP, CNI/proxy off
@@ -26,22 +27,13 @@ talos/
 
 ## Image schematic
 
-Built at [factory.talos.dev](https://factory.talos.dev/); the ID is `SCHEMATIC_ID` in `.mise.toml`, used by `talos:upgrade` and `talos:render`.
+[`schematic.yaml`](schematic.yaml) defines the image (extensions, kernel args). Its Image Factory ID is `SCHEMATIC_ID` in `.mise.toml`, used by `talos:upgrade` and `talos:render`. After editing it:
 
-```yaml
-customization:
-  extraKernelArgs:
-    - -lockdown
-    - lockdown=integrity # `-arg` removes a default, plain `arg` adds
-  systemExtensions:
-    officialExtensions:
-      - siderolabs/amd-ucode
-      - siderolabs/amdgpu
-      - siderolabs/iscsi-tools # Longhorn
-      - siderolabs/util-linux-tools # Longhorn
+```bash
+mise run talos:schematic      # prints the ID - put it in SCHEMATIC_ID
+mise run talos:render
+mise run talos:upgrade $WORKER_IP && mise run talos:upgrade $CONTROLPLANE_IP   # extensions and kernel args only land through an upgrade
 ```
-
-A changed schematic (extensions, kernel args) has a new ID: bump `SCHEMATIC_ID`, then `mise run talos:upgrade <ip>` per node, worker first. Extensions only land through an upgrade.
 
 ## Changing machine config
 
