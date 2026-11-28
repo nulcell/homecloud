@@ -68,6 +68,7 @@ configMaps:
 workloads:
   # Named like the release, so its Service is `n8n`.
   n8n:
+    runtimeClassName: &runtime kata # runs user code (Code and community nodes): one microVM per pod
     imagePullSecrets: &pull [dockerhub-credentials]
     podSecurityContext: &psc
       runAsUser: 1000
@@ -138,6 +139,7 @@ workloads:
         - world
 
   worker:
+    runtimeClassName: *runtime
     imagePullSecrets: *pull
     podSecurityContext: *psc
     pdb: {enabled: true, maxUnavailable: 1}
