@@ -68,7 +68,7 @@
       matchFileNames: [
         '.mise.toml',
       ],
-      enabled: false,
+      enabled: true,
     },
     {
       matchDepNames: [
