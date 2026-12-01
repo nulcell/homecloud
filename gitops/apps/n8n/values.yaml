@@ -90,7 +90,7 @@ workloads:
           readOnlyRootFilesystem: false
     containers:
       n8n:
-        image: {repository: docker.io/n8nio/n8n, tag: 3.4.1}
+        image: {repository: docker.io/n8nio/n8n, tag: 3.5.0}
         envFrom:
           - configMap: env
           - secret: encryption-key
@@ -155,7 +155,7 @@ workloads:
       npm-install: *npm-install
     containers:
       worker:
-        image: {repository: docker.io/n8nio/n8n, tag: 3.4.1}
+        image: {repository: docker.io/n8nio/n8n, tag: 3.5.0}
         command: [n8n]
         args: [worker, --concurrency=10]
         envFrom:
@@ -185,7 +185,7 @@ workloads:
           readOnlyRootFilesystem: false
       # Executes Code nodes for this worker; shares its packages and talks to its broker on localhost.
       runners:
-        image: {repository: docker.io/n8nio/runners, tag: 3.4.1}
+        image: {repository: docker.io/n8nio/runners, tag: 3.5.0}
         command: [/usr/local/bin/task-runner-launcher]
         args: [javascript, python]
         envFrom:
