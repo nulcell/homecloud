@@ -34,7 +34,7 @@ releases:
   - name: argocd
     namespace: argocd
     chart: argo/argo-cd
-    version: 10.20.0
+    version: 10.20.4
     values: [argocd-values.yaml]
     wait: true
     needs: [kube-system/cilium]
