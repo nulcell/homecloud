@@ -20,7 +20,7 @@ talosctl = "1.14.7"
 # cilium-cli: debug Cilium / Gateway API / L2 announcements.
 # tailscale CLI: interact with the tailnet during operator work.
 cilium-cli = "0.20.3"
-"aqua:tailscale/tailscale" = "1.106.3"
+"aqua:tailscale/tailscale" = "1.106.4"
 
 # ── Data processing ──────────────────────────────────────────────────────────
 yq = "4.54.3"
