@@ -36,7 +36,7 @@ age = "1.4.0"
 # Talos image + node addresses; bump with each upgrade.
 SCHEMATIC_ID = "42672d47c13e0ed21ffb1bfbdf1c089037e87e33eda3a48d4527f9a0ec6ecd2c"  # mise run talos:schematic
 TALOS_VERSION = "v1.14.7"
-KUBERNETES_VERSION = "v1.36.6"
+KUBERNETES_VERSION = "v1.36.8"
 CONTROLPLANE_IP = "10.10.17.5"
 WORKER_IP = "10.10.27.254"
 # sops looks in ~/Library/Application Support on macOS; the key lives here.
