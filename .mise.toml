@@ -14,7 +14,7 @@ kubeconform = "0.8.0"
 argocd = "3.6.4"
 
 # ── Talos Linux ──────────────────────────────────────────────────────────────
-talosctl = "1.14.7"
+talosctl = "1.14.8"
 
 # ── Networking ───────────────────────────────────────────────────────────────
 # cilium-cli: debug Cilium / Gateway API / L2 announcements.
