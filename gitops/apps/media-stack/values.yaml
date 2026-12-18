@@ -20,6 +20,13 @@ defaults:
       runAsUser: null
       runAsGroup: null
       fsGroup: 1000
+    # Larger node; it also serves the media volume, so reads stay off the network.
+    affinity:
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions: [{ key: kubernetes.io/hostname, operator: In, values: [talos-tgu-9aw] }]
   container:
     securityContext:
       readOnlyRootFilesystem: false
@@ -53,6 +60,26 @@ workloads:
     type: statefulset
     spec:
       updateStrategy: { type: RollingUpdate }
+    # One-off copy from the old shared RWX volume; drop it with `persistence.config`.
+    initContainers:
+      copy-config: &copyConfig
+        image: { repository: docker.io/library/busybox, tag: 1.37.0 }
+        # Fails, keeping the app down, unless every file matches the original.
+        command:
+          - sh
+          - -ec
+          - |
+            [ ! -e /new/.copied ] || exit 0
+            cp -a /old/. /new/
+            cd /old
+            bad=$(find . -type f ! -exec cmp -s {} /new/{} \; -print)
+            [ -z "$bad" ] || { echo "copy mismatch: $bad"; exit 1; }
+            touch /new/.copied
+            echo "copied and verified $(find . -type f | wc -l) files"
+        probes: { startup: {}, liveness: {}, readiness: {} }
+        resources:
+          requests: { cpu: 100m, memory: 64Mi }
+          limits: { memory: 512Mi }
     containers:
       jellyfin:
         image: { repository: lscr.io/linuxserver/jellyfin, tag: version-12.4ubu2604 }
@@ -100,6 +127,7 @@ workloads:
     type: statefulset
     spec:
       updateStrategy: { type: RollingUpdate }
+    initContainers: { copy-config: *copyConfig }
     containers:
       seerr:
         image: { repository: ghcr.io/seerr-team/seerr, tag: v3.5.2 }
@@ -117,6 +145,7 @@ workloads:
     name: sonarr
     spec:
       strategy: { type: Recreate }
+    initContainers: { copy-config: *copyConfig }
     containers:
       sonarr:
         image: { repository: lscr.io/linuxserver/sonarr, tag: 4.0.20 }
@@ -133,6 +162,7 @@ workloads:
     name: radarr
     spec:
       strategy: { type: Recreate }
+    initContainers: { copy-config: *copyConfig }
     containers:
       radarr:
         image: { repository: lscr.io/linuxserver/radarr, tag: 7.0.3 }
@@ -149,6 +179,7 @@ workloads:
     name: bazarr
     spec:
       strategy: { type: Recreate }
+    initContainers: { copy-config: *copyConfig }
     containers:
       bazarr:
         image: { repository: lscr.io/linuxserver/bazarr, tag: 1.6.3 }
@@ -170,6 +201,7 @@ workloads:
     spec:
       strategy: { type: Recreate }
     initContainers:
+      copy-config: *copyConfig # sorts before gluetun, so it runs first
       gluetun:
         image: { repository: docker.io/qmcgaw/gluetun, tag: v3.41.3 }
         restartPolicy: Always
@@ -262,25 +294,84 @@ workloads:
         - { namespace: homarr, port: 8080 }
       egress: [world]
 
-# RWX, shared by every app; each app's config lives in its own subPath.
+# One RWO volume per app: SQLite on RWX (NFS) hangs for up to 40s when the kernel
+# waits on file unlocks.
 persistence:
+  jellyfin-config:
+    size: 10Gi
+    storageClass: longhorn
+    accessMode: ReadWriteOnce
+    labels: &backup
+      recurring-job.longhorn.io/source: enabled
+      recurring-job-group.longhorn.io/backup: enabled
+    advancedMounts:
+      jellyfin:
+        copy-config: [{ path: /new }]
+        jellyfin: [{ path: /config }]
+  seerr-config:
+    size: 1Gi
+    storageClass: longhorn
+    accessMode: ReadWriteOnce
+    labels: *backup
+    advancedMounts:
+      seerr:
+        copy-config: [{ path: /new }]
+        seerr: [{ path: /app/config }]
+  sonarr-config:
+    size: 2Gi
+    storageClass: longhorn
+    accessMode: ReadWriteOnce
+    labels: *backup
+    advancedMounts:
+      sonarr:
+        copy-config: [{ path: /new }]
+        sonarr: [{ path: /config }]
+  radarr-config:
+    size: 2Gi
+    storageClass: longhorn
+    accessMode: ReadWriteOnce
+    labels: *backup
+    advancedMounts:
+      radarr:
+        copy-config: [{ path: /new }]
+        radarr: [{ path: /config }]
+  bazarr-config:
+    size: 1Gi
+    storageClass: longhorn
+    accessMode: ReadWriteOnce
+    labels: *backup
+    advancedMounts:
+      bazarr:
+        copy-config: [{ path: /new }]
+        bazarr: [{ path: /config }]
+  servarr-config:
+    size: 2Gi
+    storageClass: longhorn
+    accessMode: ReadWriteOnce
+    labels: *backup
+    advancedMounts:
+      servarr:
+        copy-config: [{ path: /new }]
+        gluetun: [{ path: /gluetun, subPath: gluetun }]
+        prowlarr: [{ path: /config, subPath: prowlarr }]
+        qbittorrent: [{ path: /config, subPath: qbittorrent }]
+  # Old shared volume, read-only copy source. Remove once every app is verified.
   config:
     size: 20Gi
     storageClass: longhorn
     accessMode: ReadWriteMany
-    labels:
-      recurring-job.longhorn.io/source: enabled
-      recurring-job-group.longhorn.io/backup: enabled
+    labels: *backup
     advancedMounts:
-      jellyfin: { jellyfin: [{ path: /config, subPath: jellyfin }] }
-      seerr: { seerr: [{ path: /app/config, subPath: seerr }] }
-      sonarr: { sonarr: [{ path: /config, subPath: sonarr }] }
-      radarr: { radarr: [{ path: /config, subPath: radarr }] }
-      bazarr: { bazarr: [{ path: /config, subPath: bazarr }] }
+      jellyfin: { copy-config: [{ path: /old, subPath: jellyfin, readOnly: true }] }
+      seerr: { copy-config: [{ path: /old, subPath: seerr, readOnly: true }] }
+      sonarr: { copy-config: [{ path: /old, subPath: sonarr, readOnly: true }] }
+      radarr: { copy-config: [{ path: /old, subPath: radarr, readOnly: true }] }
+      bazarr: { copy-config: [{ path: /old, subPath: bazarr, readOnly: true }] }
       servarr:
-        gluetun: [{ path: /gluetun, subPath: gluetun }]
-        prowlarr: [{ path: /config, subPath: prowlarr }]
-        qbittorrent: [{ path: /config, subPath: qbittorrent }]
+        copy-config:
+          - { path: /old/gluetun, subPath: gluetun, readOnly: true }
+          - { path: /old/prowlarr, subPath: prowlarr, readOnly: true }
+          - { path: /old/qbittorrent, subPath: qbittorrent, readOnly: true }
   # Media library + downloads on one volume, so imports are hardlinks/moves.
   data:
     size: 500Gi
