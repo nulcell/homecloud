@@ -49,7 +49,7 @@ recurring-job-group.longhorn.io/backup: enabled
 
 Never labeled: `media-stack-data` (restore it with `manifests/loader-ssh.yaml`) and Prometheus.
 
-Labeled in git: the `media-stack-*-config` PVCs (one per app), `actualbudget-server-data`, `mealie-data` and `opengym-data`. Everything else (Grafana, Alertmanager, Loki, Redis, Postgres - see below) is deliberately not backed up by Longhorn. To back up another PVC whose chart cannot set labels, add a kustomize `patches` entry that adds them.
+Labeled in git: the `media-stack-*-config` PVCs (one per app), `actualbudget-server-data`, `mealie-files` and `opengym-data`. Everything else (Grafana, Alertmanager, Loki, Redis, Postgres - see below) is deliberately not backed up by Longhorn. To back up another PVC whose chart cannot set labels, add a kustomize `patches` entry that adds them.
 
 A new volume gets 2 replicas. Existing volumes are raised once:
 
@@ -61,7 +61,7 @@ kubectl -n longhorn-system get volumes.longhorn.io -o custom-columns=VOL:.status
 ### Restore a PVC
 
 ```bash
-mise run restore <namespace>/<pvc> [number]   # e.g. mealie/mealie-data
+mise run restore <namespace>/<pvc> [number]   # e.g. mealie/mealie-files
 ```
 
 It lists the PVC's completed backups, newest first, and asks which to restore (a number; Enter picks 1, the newest). Pass the number as the second argument to skip the prompt. Backups are matched by the PVC they were taken from, not by volume, so history survives earlier restores (a restored PVC gets a new volume; its older backups stay under the old volume name).
