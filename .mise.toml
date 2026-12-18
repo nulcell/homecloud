@@ -101,6 +101,7 @@ arg "<pvc>" help="namespace/pvc"
 arg "[number]" help="skip the prompt: position in the printed list (1 = newest)"
 flag "--from <pvc>" help="namespace/pvc whose backups to use (default: the PVC itself), e.g. after moving an app"
 '''
+shell = "bash -c"
 run = 'scripts/cluster.sh restore "$usage_pvc" "${usage_number:-}" "${usage_from:-}"'
 
 [tasks."cluster:shutdown"]
