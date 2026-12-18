@@ -124,13 +124,13 @@ flowchart TB
     accTitle: HomeCloud architecture
     accDescr: Users and external services at the top, then ingress and platform, applications, storage, hardware and off-site backups.
     classDef ext fill:#57606a,stroke:#424a53,color:#fff
-    classDef obs fill:#9a6700,stroke:#7d4e00,color:#fff
     classDef sec fill:#cf222e,stroke:#a40e26,color:#fff
+    classDef logo fill:#fff,stroke:#8b949e
 
     users@{ shape: person, label: "Users" }
     cf@{ icon: "logos:cloudflare-icon", form: "rounded", label: "Cloudflare DNS + Tunnel" }
-    ts@{ icon: "mdi:vpn", form: "rounded", label: "Tailscale" }
-    gh@{ icon: "mdi:github", form: "rounded", label: "GitHub - this repo" }
+    ts@{ icon: "logos:tailscale", form: "rounded", label: "Tailscale" }
+    gh@{ icon: "logos:github-icon", form: "rounded", label: "GitHub - this repo" }
     op@{ icon: "mdi:key-variant", form: "rounded", label: "1Password" }
 
     mermaid edge["Ingress"] {
@@ -146,32 +146,38 @@ flowchart TB
     mermaid platform["Platform"] {
         flowchart TB
             classDef plat fill:#8250df,stroke:#6639ba,color:#fff
-            argo["ArgoCD"]:::plat
+            classDef logo fill:#fff,stroke:#8b949e
+            argo@{ icon: "logos:argo-icon", form: "rounded", label: "ArgoCD" }
             eso["External Secrets"]:::plat
-            certs["cert-manager + external-dns"]:::plat
+            certs@{ icon: "logos:letsencrypt", form: "rounded", label: "cert-manager + external-dns" }
             cnpg["CloudNativePG operator"]:::plat
             argo --> eso -->|API token| certs
             argo --> cnpg
+            class argo,certs logo
     }
     mermaid apps["Applications"] {
         flowchart TB
             classDef app fill:#bf3989,stroke:#99286e,color:#fff
             auth["authentik SSO"]:::app
             web["portfolio, gatus, opengym"]:::app
-            n8n["n8n in Kata microVMs"]:::app
+            n8n@{ icon: "logos:n8n-icon", form: "rounded", label: "n8n in Kata microVMs" }
             sso["mealie, actual-budget"]:::app
             media["media-stack"]:::app
             auth -->|OIDC| sso
             web ~~~ media
+            classDef logo fill:#fff,stroke:#8b949e
+            class n8n logo
     }
     mermaid storage["Data"] {
         flowchart TB
             classDef data fill:#1a7f37,stroke:#116329,color:#fff
-            pg[("Postgres")]:::data
-            redis[("Redis")]:::data
+            pg@{ icon: "logos:postgresql", form: "rounded", label: "Postgres" }
+            redis@{ icon: "logos:redis", form: "rounded", label: "Redis" }
             files[("App files")]:::data
             lh["Longhorn, 2 replicas"]:::data
             pg & redis & files --> lh
+            classDef logo fill:#fff,stroke:#8b949e
+            class pg,redis logo
     }
     mermaid hw["Hardware - Talos Linux"] {
         architecture
@@ -193,7 +199,8 @@ flowchart TB
     }
     s3@{ icon: "logos:aws-s3", form: "rounded", label: "S3 backups" }
     secure["Security - Falco, Trivy"]:::sec
-    observe["Observability - Prometheus, Loki, Grafana"]:::obs
+    prom@{ icon: "logos:prometheus", form: "rounded", label: "Prometheus + Loki" }
+    graf@{ icon: "logos:grafana", form: "rounded", label: "Grafana" }
 
     users --> cf
     users --> ts
@@ -206,10 +213,12 @@ flowchart TB
     edge -->|requests| apps
     platform -->|deploys| apps
     apps --> storage
-    apps -->|metrics, logs| observe
-    secure -->|alerts| observe
+    apps -->|metrics, logs| prom
+    secure -->|alerts| prom
+    prom --> graf
     storage -->|volumes| hw
     storage -->|backups, WAL| s3
+    class cf,ts,gh,s3,prom,graf logo
 ```
 
 This diagram and the file trees need Mermaid 13 (embedded diagrams, `treeView`); older renderers show an error. Icons need the `logos` and `mdi` Iconify packs.
