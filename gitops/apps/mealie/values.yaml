@@ -9,6 +9,27 @@ workloads:
       runAsUser: 1000
       runAsGroup: 1000
       fsGroup: 1000
+    # One-off copy from the old RWX volume; drop it with `persistence.data`.
+    initContainers:
+      copy-data:
+        image: {repository: docker.io/library/busybox, tag: 1.37.0}
+        # Fails, keeping the app down, unless every file matches the original.
+        # lost+found is root-only, so it is skipped.
+        command:
+          - sh
+          - -ec
+          - |
+            [ ! -e /new/.copied ] || exit 0
+            cd /old
+            find . -mindepth 1 -maxdepth 1 ! -name lost+found -exec cp -a {} /new/ \;
+            files=$(find . -name lost+found -prune -o -type f -print | wc -l)
+            bad=$(find . -name lost+found -prune -o -type f ! -exec cmp -s {} /new/{} \; -print)
+            [ "$files" -gt 0 ] && [ -z "$bad" ] || { echo "copy failed, $files files, mismatch: $bad"; exit 1; }
+            touch /new/.copied
+            echo "copied and verified $files files"
+        resources:
+          requests: {cpu: 100m, memory: 64Mi}
+          limits: {memory: 256Mi}
     containers:
       mealie:
         image:
@@ -107,18 +128,27 @@ workloads:
         # Recipe scraping and OIDC discovery reach arbitrary hosts.
         - world
 
-# RWX so a Recreate/rollout never waits on a volume detach.
 persistence:
-  data:
+  files:
     size: 1Gi
     storageClass: longhorn
-    accessMode: ReadWriteMany
-    labels:
+    accessMode: ReadWriteOnce
+    labels: &backup
       recurring-job.longhorn.io/source: enabled
       recurring-job-group.longhorn.io/backup: enabled
     advancedMounts:
       mealie:
+        copy-data: [{path: /new}]
         mealie: [{path: /app/data}]
+  # Old volume, read-only copy source. Remove once the app is verified.
+  data:
+    size: 1Gi
+    storageClass: longhorn
+    accessMode: ReadWriteMany
+    labels: *backup
+    advancedMounts:
+      mealie:
+        copy-data: [{path: /old, readOnly: true}]
 
 datastores:
   postgres:
