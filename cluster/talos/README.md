@@ -4,15 +4,68 @@ Machine-config patches for the Talos cluster. First install: [../docs/bootstrap.
 
 ## Layout
 
+```mermaid
+---
+config:
+  treeView:
+    showIcons: true
+---
+treeView
+    cluster/
+        talos/
+            schematic.yaml ## Image Factory schematic, gives SCHEMATIC_ID
+            patches/
+                common.yaml ## every node
+                controlplane.yaml ## control plane only
+            generated/ ## talosctl gen config base + talosconfig, gitignored
+            secrets/ ## secret.yaml, etcd snapshots, gitignored
+            controlplane-final.yaml ## rendered, gitignored
+            worker-final.yaml ## rendered, gitignored
 ```
-talos/
-├── schematic.yaml         # Image Factory schematic -> SCHEMATIC_ID
-├── patches/
-│   ├── common.yaml        # every node: DNS, NTP, kubelet, node IP, Longhorn user volume, iSCSI module, workload isolation
-│   └── controlplane.yaml  # control plane: certSANs, etcd, apiserver, controller-manager/scheduler, VIP, CNI/proxy off
-├── generated/             # `talosctl gen config` base + talosconfig - gitignored
-├── secrets/               # secret.yaml, etcd snapshots - gitignored
-└── *-final.yaml           # rendered configs (`mise run talos:render`) - gitignored
+
+- `common.yaml`: DNS, NTP, kubelet, node IP, Longhorn user volume, iSCSI module, workload isolation.
+- `controlplane.yaml`: certSANs, etcd, apiserver, controller-manager/scheduler, VIP, CNI/proxy off.
+
+## From git to node
+
+```mermaid
+---
+config:
+  elk:
+    considerModelOrder: NODES_AND_EDGES
+    forceNodeModelOrder: true
+    layeringStrategy: LONGEST_PATH_SOURCE
+---
+flowchart TB
+    accTitle: Talos config flow
+    accDescr: Patches, versions and the secrets bundle are rendered into node configs, dry-run, then applied worker first. Schematic changes need an upgrade.
+    classDef ext fill:#57606a,stroke:#424a53,color:#fff
+    classDef net fill:#0969da,stroke:#0550ae,color:#fff
+    classDef plat fill:#8250df,stroke:#6639ba,color:#fff
+    classDef data fill:#1a7f37,stroke:#116329,color:#fff
+
+    op["1Password<br/>secret.yaml bundle"]:::ext
+    patches["patches/*.yaml"]:::plat
+    vers[".mise.toml<br/>Talos, Kubernetes versions"]:::plat
+    schem["schematic.yaml<br/>extensions, kernel args"]:::plat
+
+    render["talos:render<br/>generate, patch, validate"]:::net
+    id["talos:schematic<br/>SCHEMATIC_ID"]:::net
+    dry["apply-config dry run<br/>read the diff"]:::net
+    up["talos:upgrade<br/>one node at a time"]:::net
+
+    worker["Worker"]:::data
+    cp["Control plane"]:::data
+
+    op -->|talos:secrets| render
+    patches --> render
+    vers --> render
+    schem --> id
+    render --> dry
+    id --> up
+    dry -->|first| worker
+    up -->|first| worker
+    worker -->|healthy, then| cp
 ```
 
 ## What lives where

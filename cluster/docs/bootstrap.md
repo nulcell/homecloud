@@ -33,6 +33,7 @@ At [factory.talos.dev](https://factory.talos.dev/), pick `Bare-metal`, latest st
 - `siderolabs/iscsi-tools`
 - `siderolabs/util-linux-tools`
 - `siderolabs/{amd,intel}-ucode` matching your CPU
+- `siderolabs/kata-containers` for the `kata` RuntimeClass (n8n)
 - `siderolabs/amdgpu` if you need GPU passthrough
 
 Or skip the UI: `mise run talos:schematic` posts [`../talos/schematic.yaml`](../talos/schematic.yaml) and prints the ID. Put it in `SCHEMATIC_ID`. Boot the ISO; Talos waits in maintenance mode for a config.

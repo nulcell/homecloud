@@ -290,14 +290,14 @@ datastores:
 routes:
   n8n:
     name: n8n
-    # cloudflared reaches n8n (and its public webhooks) through the internal gateway.
+    # cloudflared reaches n8n (and its public webhooks) through the external gateway.
     parentRefs:
       - group: gateway.networking.k8s.io
         kind: Gateway
-        name: internal
+        name: external
         namespace: gateway
-        sectionName: https-internal
-    hostnames: [workflow.internal.nulcell.com]
+        sectionName: https-external
+    hostnames: [workflow.external.nulcell.com]
     rules: [{matches: [{path: {type: PathPrefix, value: /}}], backends: [{workload: n8n, service: n8n, port: http}]}]
 
 # Secrets `n8n-encryption-key` and `n8n-runner-auth`, from 1Password homecloud-k8s/n8n-secrets.

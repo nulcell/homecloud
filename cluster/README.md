@@ -16,10 +16,51 @@ Bring-up artifacts for the Talos Kubernetes cluster: machine configs and the imp
 
 Imperative seed, then ArgoCD:
 
-1. Build a custom Talos image at [Image Factory](https://factory.talos.dev/) with `iscsi-tools`, `util-linux-tools`, matching microcode, and optional `amdgpu`. Detail in [docs/bootstrap.md §1](docs/bootstrap.md#1-build-a-custom-talos-image).
+1. Build a custom Talos image at [Image Factory](https://factory.talos.dev/) with `iscsi-tools`, `util-linux-tools`, matching microcode, `kata-containers`, and optional `amdgpu`. Detail in [docs/bootstrap.md §1](docs/bootstrap.md#1-build-a-custom-talos-image).
 2. Boot → `mise run talos:render` → `talosctl apply-config` → `talosctl bootstrap`.
 3. Apply Gateway API CRDs → install Cilium → seed the 1Password credential for External Secrets → install ArgoCD.
 4. `mise run bootstrap` ([`bootstrap/helmfile.yaml`](bootstrap/helmfile.yaml)) finishes by applying [`/gitops/root/root-app.yaml`](../gitops/root/root-app.yaml). ArgoCD then reconciles the five ApplicationSets in [`/gitops/root/`](../gitops/root/).
+
+```mermaid
+---
+config:
+  sequence:
+    actorMargin: 20
+    width: 120
+    mirrorActors: false
+---
+sequenceDiagram
+    accTitle: Bootstrap order
+    accDescr: Talos first, then helmfile installs Cilium and ArgoCD, then ArgoCD reconciles everything from Git.
+    autonumber
+    actor You
+    participant H as helmfile
+    participant K as Cluster
+    participant A as ArgoCD
+    participant G as GitHub
+
+    rect rgba(130, 80, 223, 0.15)
+        Note over You,K: Talos, by hand
+        You->>K: talosctl apply-config, then bootstrap etcd
+    end
+    rect rgba(9, 105, 218, 0.15)
+        Note over You,K: mise run bootstrap
+        You->>H: start
+        H->>K: Gateway API CRDs
+        H->>K: Cilium, nodes go Ready
+        H->>K: L2 pool and announcement policy
+        H->>K: namespaces, 1Password credential
+        H->>K: ArgoCD
+        H->>K: root Application
+    end
+    rect rgba(26, 127, 55, 0.15)
+        Note over K,G: GitOps from here on
+        A->>G: read gitops/root
+        loop waves 0, 5, 10, 15, 100
+            A->>K: sync the layer, retry until healthy
+        end
+    end
+```
 
 Cilium and ArgoCD stay on Helm - their values in [`bootstrap/`](bootstrap/) are the source of truth for those two. Everything else (cert-manager, Longhorn, metrics-server, monitoring, gateways, workloads) is GitOps from day one.
 
@@ -32,27 +73,33 @@ Cilium and ArgoCD stay on Helm - their values in [`bootstrap/`](bootstrap/) are 
 
 ## Layout
 
-```
-cluster/
-├── README.md
-├── docs/
-│   ├── bootstrap.md
-│   ├── argocd.md
-│   ├── backup-restore.md
-│   ├── shutdown.md
-│   ├── upgrade.md
-│   └── terraform.md
-├── talos/
-│   ├── patches/        # common.yaml (every node), controlplane.yaml
-│   ├── generated/      # talosctl gen config base + talosconfig — gitignored
-│   └── secrets/        # secret.yaml bundle (from 1Password), etcd snapshots — gitignored
-└── bootstrap/
-    ├── helmfile.yaml   # `mise run bootstrap`; ends by applying the root Application
-    ├── namespaces.yaml
-    ├── onepassword-credentials.sops.yaml
-    ├── cilium-values.yaml
-    ├── cilium-l2.yaml
-    └── argocd-values.yaml
+```mermaid
+---
+config:
+  treeView:
+    showIcons: true
+---
+treeView
+    cluster/
+        docs/
+            bootstrap.md ## blank node to working cluster
+            argocd.md ## GitOps layout, secrets, operating notes
+            backup-restore.md ## S3 backups and restore drills
+            shutdown.md ## full power-off and start
+            upgrade.md ## Talos and Kubernetes upgrades
+            terraform.md ## planned
+        talos/
+            schematic.yaml ## Image Factory schematic
+            patches/ ## common.yaml (every node), controlplane.yaml
+            generated/ ## talosctl base configs, gitignored
+            secrets/ ## secret.yaml, etcd snapshots, gitignored
+        bootstrap/
+            helmfile.yaml ## mise run bootstrap, ends with the root Application
+            namespaces.yaml
+            onepassword-credentials.sops.yaml
+            cilium-values.yaml
+            cilium-l2.yaml
+            argocd-values.yaml
 ```
 
 ## Docs

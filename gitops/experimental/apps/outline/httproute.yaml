@@ -8,11 +8,11 @@ spec:
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
-      name: internal
+      name: external
       namespace: gateway
-      sectionName: https-internal
+      sectionName: https-external
   hostnames:
-    - wiki.internal.nulcell.com
+    - wiki.external.nulcell.com
   rules:
     - matches:
         - path: { type: PathPrefix, value: / }

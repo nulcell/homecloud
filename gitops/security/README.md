@@ -2,6 +2,69 @@
 
 Wave 10. Two Applications: `sec-falco` (runtime detection, from [`falco/`](falco/)) and `sec-trivy` (posture scanning, from [`trivy/`](trivy/)).
 
+```mermaid
+---
+config:
+  elk:
+    considerModelOrder: NODES_AND_EDGES
+    forceNodeModelOrder: true
+    layeringStrategy: LONGEST_PATH_SOURCE
+---
+flowchart TB
+    accTitle: Security data flow
+    accDescr: Syscalls and audit events reach Falco, whose alerts fan out through Falcosidekick. Trivy scans workloads and writes report resources.
+    classDef ext fill:#57606a,stroke:#424a53,color:#fff
+    classDef sec fill:#cf222e,stroke:#a40e26,color:#fff
+    classDef obs fill:#9a6700,stroke:#7d4e00,color:#fff
+    classDef plat fill:#8250df,stroke:#6639ba,color:#fff
+    classDef planned fill:none,stroke:#8b949e,stroke-dasharray:5 5
+    classDef zone fill:none,stroke:#8b949e
+
+    subgraph detect ["Runtime detection - Falco"]
+        sys["Syscalls<br/>modern eBPF"]:::ext
+        meta["metacollector<br/>Kubernetes metadata"]:::ext
+        audit["kube-apiserver<br/>audit log"]:::ext
+        fb["Fluent Bit"]:::plat
+        falco["Falco DaemonSet<br/>rules + plugins"]:::sec
+        kick["Falcosidekick"]:::sec
+        ui["Falcosidekick UI<br/>1 day"]:::obs
+        talon["Falco Talon"]:::sec
+        am["Alertmanager"]:::obs
+        ev["Kubernetes Events"]:::obs
+
+        sys --> falco
+        meta -->|":45000"| falco
+        audit -->|tail| fb
+        fb -->|":9765/k8s-audit"| falco
+        falco -->|"JSON :2801"| kick
+        kick -->|">= warning"| ui
+        kick -->|">= error"| talon
+        kick -->|">= error"| am
+        talon --> ev
+    end
+
+    subgraph posture ["Posture scanning - Trivy"]
+        wl["Workloads, RBAC, nodes"]:::ext
+        trivy["Trivy Operator<br/>scan jobs"]:::sec
+        db["Trivy server<br/>vulnerability DB"]:::plat
+        rep["Report CRDs"]:::sec
+        head["Headlamp plugin"]:::obs
+        prom["Prometheus"]:::obs
+
+        wl --> trivy
+        db -->|looked up by| trivy
+        trivy --> rep
+        trivy -->|ServiceMonitor| prom
+        rep --> head
+    end
+
+    kyv["Kyverno<br/>planned"]:::planned
+
+    detect ~~~ posture
+    posture ~~~ kyv
+    class detect,posture zone
+```
+
 ## Falco
 
 Runtime threat detection and automated response, split across two directories:

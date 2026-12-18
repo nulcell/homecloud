@@ -10,15 +10,24 @@ Not built yet. This is the plan for moving Talos machine config and the cluster 
 
 ## Layout
 
-```
-infra/
-├── root.hcl                     # remote state, provider versions, common inputs
-├── modules/
-│   ├── talos/                   # schematic, secrets, machine configs, bootstrap, kubeconfig
-│   └── bootstrap/               # onepassword-credentials Secret + helmfile hand-off
-└── live/homecloud/
-    ├── talos/terragrunt.hcl     # nodes map, versions
-    └── bootstrap/terragrunt.hcl # dependency "talos" → kubeconfig
+```mermaid
+---
+config:
+  treeView:
+    showIcons: true
+---
+treeView
+    infra/
+        root.hcl ## remote state, provider versions, common inputs
+        modules/
+            talos/ ## schematic, secrets, machine configs, bootstrap, kubeconfig
+            bootstrap/ ## onepassword-credentials Secret + helmfile hand-off
+        live/
+            homecloud/
+                talos/
+                    terragrunt.hcl ## nodes map, versions
+                bootstrap/
+                    terragrunt.hcl ## depends on talos for the kubeconfig
 ```
 
 State backend: decide at build time (S3-compatible bucket, e.g. Cloudflare R2, keeps it off-cluster). It holds the Talos secrets, so it must be encrypted and private.

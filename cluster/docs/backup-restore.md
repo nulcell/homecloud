@@ -2,6 +2,42 @@
 
 Bucket `nulcell-homecloud-backup` (`eu-central-1`), prefixes `longhorn/` and `cnpg/`. Credentials: 1Password item `backup-s3`, delivered as Secret `backup-s3` by the `backup-s3` ClusterExternalSecret ([`gitops/infrastructure/secrets/`](../../gitops/infrastructure/secrets/)). To add a namespace that needs it, add a `namespaceSelectors` entry.
 
+```mermaid
+---
+config:
+  elk:
+    considerModelOrder: NODES_AND_EDGES
+    forceNodeModelOrder: true
+    layeringStrategy: LONGEST_PATH_SOURCE
+---
+flowchart TB
+    accTitle: Backup and restore flow
+    accDescr: Labelled volumes go to S3 through Longhorn, Postgres through barman. Each has its own restore path.
+    classDef ext fill:#57606a,stroke:#424a53,color:#fff
+    classDef app fill:#bf3989,stroke:#99286e,color:#fff
+    classDef data fill:#1a7f37,stroke:#116329,color:#fff
+    classDef plat fill:#8250df,stroke:#6639ba,color:#fff
+
+    subgraph files ["App volumes"]
+        pvc["Labeled PVCs<br/>media-stack, actual-budget,<br/>mealie, opengym"]:::app
+        lh["Longhorn backup-daily<br/>03:00"]:::plat
+        s3l[("S3 longhorn/<br/>keeps 7")]:::ext
+        rl["mise run restore<br/>new volume,<br/>same PVC name"]:::data
+        pvc --> lh --> s3l -.->|restore| rl
+    end
+
+    subgraph dbs ["Postgres"]
+        pg["CNPG clusters<br/>gatus, mealie,<br/>n8n, authentik"]:::app
+        barman["barman-cloud plugin<br/>WAL + base backup<br/>02:00 - 02:45"]:::plat
+        s3c[("S3 cnpg/<br/>30 days")]:::ext
+        rc["bootstrap.recovery<br/>new cluster,<br/>any point in time"]:::data
+        pg --> barman --> s3c -.->|restore| rc
+    end
+
+    classDef zone fill:none,stroke:#8b949e
+    class files,dbs zone
+```
+
 ## Volumes (Longhorn)
 
 Opt-in per PVC (they cost money). `RecurringJob` `backup-daily` (03:00, keeps 7) backs up PVCs in the `backup` group. A PVC joins with these labels, set through `persistence.<name>.labels` (app-template >= 0.3.3), or `cluster.inheritedMetadata` (CNPG):

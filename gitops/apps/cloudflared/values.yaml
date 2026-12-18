@@ -1,4 +1,4 @@
-# The tunnel `homecloud-k8s`: one connector per node, forwarding public hostnames to the internal
+# The tunnel `homecloud-k8s`: one connector per node, forwarding public hostnames to the external
 # gateway (or a Service). First-time setup is at the bottom.
 #
 # To publish a hostname add it to BOTH lists: `ingress` in the config below and a `register-*` init
@@ -18,31 +18,31 @@ configMaps:
           connectTimeout: 30s
         ingress:
           - hostname: workflow.nulcell.com
-            service: https://cilium-gateway-internal.gateway.svc.cluster.local
-            originRequest: {httpHostHeader: workflow.internal.nulcell.com, noTLSVerify: true}
+            service: https://cilium-gateway-external.gateway.svc.cluster.local
+            originRequest: {httpHostHeader: workflow.external.nulcell.com, noTLSVerify: true}
           - hostname: auth.nulcell.com
-            service: https://cilium-gateway-internal.gateway.svc.cluster.local
-            originRequest: {httpHostHeader: auth.internal.nulcell.com, noTLSVerify: true}
+            service: https://cilium-gateway-external.gateway.svc.cluster.local
+            originRequest: {httpHostHeader: auth.external.nulcell.com, noTLSVerify: true}
           - hostname: budget.nulcell.com
-            service: https://cilium-gateway-internal.gateway.svc.cluster.local
-            originRequest: {httpHostHeader: budget.internal.nulcell.com, noTLSVerify: true}
+            service: https://cilium-gateway-external.gateway.svc.cluster.local
+            originRequest: {httpHostHeader: budget.external.nulcell.com, noTLSVerify: true}
           - hostname: status.nulcell.com
-            service: https://cilium-gateway-internal.gateway.svc.cluster.local
-            originRequest: {httpHostHeader: status.internal.nulcell.com, noTLSVerify: true}
+            service: https://cilium-gateway-external.gateway.svc.cluster.local
+            originRequest: {httpHostHeader: status.external.nulcell.com, noTLSVerify: true}
           - hostname: nulcell.com
-            service: https://cilium-gateway-internal.gateway.svc.cluster.local
-            originRequest: {httpHostHeader: portfolio.internal.nulcell.com, noTLSVerify: true}
+            service: https://cilium-gateway-external.gateway.svc.cluster.local
+            originRequest: {httpHostHeader: portfolio.external.nulcell.com, noTLSVerify: true}
           - hostname: www.nulcell.com
-            service: https://cilium-gateway-internal.gateway.svc.cluster.local
-            originRequest: {httpHostHeader: portfolio.internal.nulcell.com, noTLSVerify: true}
+            service: https://cilium-gateway-external.gateway.svc.cluster.local
+            originRequest: {httpHostHeader: portfolio.external.nulcell.com, noTLSVerify: true}
           # No route on the gateway: straight to the Service.
           - hostname: recipes.nulcell.com
             service: http://mealie.mealie.svc.cluster.local:9000
           - hostname: gym.nulcell.com
             service: http://opengym.fitness.svc.cluster.local:8080
           - hostname: meridian-demo.nulcell.com
-            service: https://cilium-gateway-internal.gateway.svc.cluster.local
-            originRequest: {httpHostHeader: meridian.internal.nulcell.com, noTLSVerify: true}
+            service: https://cilium-gateway-external.gateway.svc.cluster.local
+            originRequest: {httpHostHeader: meridian.external.nulcell.com, noTLSVerify: true}
           - service: http_status:404
         metrics: 0.0.0.0:2000
         metrics-update-freq: 5s

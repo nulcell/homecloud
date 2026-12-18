@@ -1,5 +1,4 @@
 defaults:
-  # Routes without their own parentRefs use the LAN/Tailscale-only external gateway.
   route:
     parentRefs:
       - group: gateway.networking.k8s.io
@@ -135,14 +134,14 @@ persistence:
 routes:
   actual-budget:
     name: actual-budget
-    # cloudflared origin / in-cluster UI: internal gateway only.
+    # cloudflared origin.
     parentRefs:
       - group: gateway.networking.k8s.io
         kind: Gateway
-        name: internal
+        name: external
         namespace: gateway
-        sectionName: https-internal
-    hostnames: [budget.internal.nulcell.com]
+        sectionName: https-external
+    hostnames: [budget.external.nulcell.com]
     rules: [{matches: [{path: {type: PathPrefix, value: /}}], backends: [{workload: actualbudget, service: actualbudget, port: http}]}]
   actual-http-api:
     name: actual-http-api

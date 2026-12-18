@@ -26,3 +26,18 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
+    # cloudflared origins. The public hostname belongs to the tunnel's DNS record, so
+    # routes use <app>.external.nulcell.com, which external-dns can own.
+    - name: https-external
+      protocol: HTTPS
+      port: 443
+      hostname: "*.external.nulcell.com"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: wildcard-nulcell-tls
+      allowedRoutes:
+        namespaces:
+          from: All

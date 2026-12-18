@@ -1,19 +1,39 @@
 # HomeCloud
 
-Self-hosted private cloud on bare metal. Talos + Cilium + ArgoCD + Longhorn + KubeVirt.
+Self-hosted private cloud on bare metal. Talos + Cilium + ArgoCD + Longhorn.
 
 Two nodes today (1 control plane with scheduling on, 1 worker), designed to scale to a 3-node HA control plane.
 
 ## Layout
 
-| Path                                   | Purpose                                                                                                           |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| [`cluster/`](cluster/)                 | Talos machine configs + imperative bootstrap (Cilium, ArgoCD). Start at [`cluster/README.md`](cluster/README.md). |
-| [`gitops/`](gitops/)                   | ArgoCD's source of truth - root, infrastructure, operators, security, services, apps.                             |
-| [`manifests/`](manifests/)             | Ad-hoc / one-shot manifests, applied manually. Not reconciled by ArgoCD.                                          |
-| [`scripts/`](scripts/)                 | `validate.sh` and `cluster.sh` (restore, shutdown, start), behind the mise tasks.                                 |
-| [`network/netboot/`](network/netboot/) | netboot.xyz + ProxyDHCP install notes for the planned provisioning host. Not deployed.                            |
-| [`renovate.json5`](renovate.json5)     | Renovate config; runs every 4h via [`.github/workflows/renovate.yml`](.github/workflows/renovate.yml).            |
+```mermaid
+---
+config:
+  treeView:
+    showIcons: true
+---
+treeView
+    cluster/ ## Talos configs and imperative bootstrap
+        bootstrap/ ## helmfile: Cilium, ArgoCD, root Application
+        talos/ ## machine-config patches, image schematic
+        docs/ ## runbooks
+    gitops/ ## ArgoCD's source of truth
+        root/ ## root Application + five ApplicationSets
+        infrastructure/ ## wave 0 - base platform
+        operators/ ## wave 5 - operators and their CRDs
+        security/ ## wave 10 - detection and scanning
+        services/ ## wave 15 - empty today, so not in git
+        apps/ ## wave 100 - workloads
+        experimental/ ## parked, nothing here runs
+    manifests/ ## one-shot manifests, applied by hand
+    scripts/ ## validate.sh and cluster.sh, behind the mise tasks
+    network/
+        netboot/ ## notes for the planned provisioning host
+    renovate.json5 ## version bumps, every 4h
+    .mise.toml ## pinned CLIs and tasks
+```
+
+Start at [`cluster/README.md`](cluster/README.md) for the cluster itself, [`cluster/docs/argocd.md`](cluster/docs/argocd.md) for how [`gitops/`](gitops/) is delivered, [`gitops/security/README.md`](gitops/security/README.md) for security and [`network/netboot/`](network/netboot/) for provisioning. [`manifests/`](manifests/) is not reconciled by ArgoCD. [`renovate.json5`](renovate.json5) runs via [`.github/workflows/renovate.yml`](.github/workflows/renovate.yml).
 
 Conventions for agents and humans: [CLAUDE.md](CLAUDE.md).
 
@@ -32,15 +52,15 @@ Common tasks live in `.mise.toml` - `mise tasks` lists them (`render`, `validate
 
 Versions live next to the manifests - `gitops/*/*/kustomization.yaml` for chart versions, [`cluster/bootstrap/helmfile.yaml`](cluster/bootstrap/helmfile.yaml) for Cilium / Gateway API / ArgoCD.
 
-| Layer                                              | Deployed                                                                                                                                                              |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`infrastructure/`](gitops/infrastructure/) wave 0 | cert-manager, external-dns, external-secrets, gateway, headlamp, infra-app-httproutes, keda, kube-prometheus-stack, loki, longhorn, metrics-server, reloader, secrets |
-| [`operators/`](gitops/operators/) wave 5           | cnpg, falco, kubevirt, mariadb, tailscale                                                                                                                             |
-| [`security/`](gitops/security/) wave 10            | falco, trivy                                                                                                                                                          |
-| [`services/`](gitops/services/) wave 15            | kubevirt (KubeVirt + CDI CRs)                                                                                                                                         |
-| [`apps/`](gitops/apps/) wave 100                   | actual-budget, authentik, cloudflared, fitness, gatus, mealie, media-stack, n8n, portfolio                                                                                     |
+| Layer | Deployed |
+| --- | --- |
+| [`infrastructure/`](gitops/infrastructure/) wave 0 | cert-manager, external-dns, external-secrets, gateway, headlamp, infra-app-httproutes, keda, kube-prometheus-stack, loki, longhorn, metrics-server, reloader, runtime-classes, secrets |
+| [`operators/`](gitops/operators/) wave 5 | cnpg, falco, tailscale |
+| [`security/`](gitops/security/) wave 10 | falco, trivy |
+| `services/` wave 15 | nothing while KubeVirt is parked |
+| [`apps/`](gitops/apps/) wave 100 | actual-budget, authentik, cloudflared, fitness, gatus, mealie, media-stack, n8n, portfolio |
 
-[`gitops/experimental/`](gitops/experimental/) is a staging area - no ApplicationSet reads it, so nothing in it runs. It mirrors the layers: `apps/` holds homarr, outline, speedtest-tracker, uptime-kuma and the `restore-test` and `pitr-test` drill apps; `infrastructure/` rancher; `operators/` and `services/` seaweedfs; `security/` kubescape.
+[`gitops/experimental/`](gitops/experimental/) is a staging area - no ApplicationSet reads it, so nothing in it runs. It mirrors the layers: `apps/` holds homarr, outline, speedtest-tracker, uptime-kuma and the `restore-test` and `pitr-test` drill apps; `infrastructure/` rancher; `operators/` kubevirt, mariadb and seaweedfs; `services/` kubevirt and seaweedfs; `security/` kubescape.
 
 ## Roadmap
 
@@ -56,8 +76,9 @@ Versions live next to the manifests - `gitops/*/*/kustomization.yaml` for chart 
   - [x] [kube-prometheus-stack](https://github.com/prometheus-operator/kube-prometheus) for metrics, alerting and Grafana.
   - [x] [Grafana Loki](https://grafana.com/oss/loki/) + [Alloy](https://grafana.com/docs/alloy/) for log aggregation.
   - [x] [Headlamp](https://headlamp.dev/) in-cluster.
-  - [x] [KubeVirt](https://kubevirt.io/) + CDI for VMs on Kubernetes.
-  - [x] [CNPG](https://cloudnativepg.io/) for Postgres, [mariadb-operator](https://github.com/mariadb-operator/mariadb-operator) for MariaDB.
+  - [x] [Kata Containers](https://katacontainers.io/) RuntimeClass for untrusted code (n8n runs under it).
+  - [ ] [KubeVirt](https://kubevirt.io/) + CDI for VMs on Kubernetes - parked in `gitops/experimental/`.
+  - [x] [CNPG](https://cloudnativepg.io/) for Postgres. [mariadb-operator](https://github.com/mariadb-operator/mariadb-operator) is parked in `gitops/experimental/`.
   - [x] [Tailscale operator](https://tailscale.com/kb/1236/kubernetes-operator) for remote access.
   - [x] [Renovate](https://docs.renovatebot.com/) for chart and image versions.
   - [x] [SOPS](https://github.com/getsops/sops) + age for the bootstrap 1Password credential (not wired into ArgoCD). See [cluster/docs/argocd.md](cluster/docs/argocd.md#secrets).
@@ -96,202 +117,257 @@ Versions live next to the manifests - `gitops/*/*/kustomization.yaml` for chart 
 
 ## Architecture
 
-### Deployed components
-
-```mermaid
-flowchart TD
-    classDef external fill:#f9f,stroke:#333,stroke-width:2px;
-    classDef gitops fill:#bbf,stroke:#333,stroke-width:2px;
-    classDef routing fill:#bfb,stroke:#333,stroke-width:1px;
-    classDef compute fill:#ffb,stroke:#333,stroke-width:1px;
-    classDef storage fill:#fbb,stroke:#333,stroke-width:1px;
-    classDef security fill:#f99,stroke:#333,stroke-width:1px;
-    classDef obs fill:#dfd,stroke:#333,stroke-width:1px;
-
-    subgraph Ext ["External / Cloud"]
-        GH[GitHub repo - nulcell/homecloud]:::external
-        CF[Cloudflare DNS + Tunnel]:::external
-        OP[1Password vault]:::external
-        TS[Tailscale]:::external
-        S3[AWS S3 - backups]:::external
-    end
-
-    subgraph GitOps ["GitOps"]
-        Argo[ArgoCD]:::gitops
-        ESO[External Secrets Operator]:::gitops
-        GH -->|Sync manifests| Argo
-        OP -->|ClusterSecretStore| ESO
-        ESO -->|Materialises Secrets| Argo
-    end
-
-    subgraph Networking ["Networking & Ingress"]
-        GWi[Gateway 'internal' - 10.10.20.2]:::routing
-        GWe[Gateway 'external' - 10.10.20.6]:::routing
-        Cilium[Cilium CNI - eBPF, kube-proxy replacement, L2 announcements]:::routing
-        ExtDNS[external-dns]:::routing
-        CertMan[cert-manager]:::routing
-        CFD[cloudflared DaemonSet]:::routing
-
-        CF -->|Tunnel| CFD
-        CFD -->|Origin request| GWi
-        TS -->|Tailnet| Cilium
-        GWi --> Cilium
-        GWe --> Cilium
-        GWi -.->|HTTPRoute hostnames| ExtDNS
-        GWe -.->|HTTPRoute hostnames| ExtDNS
-        ExtDNS --> CF
-        CertMan -.->|wildcard-nulcell-tls via DNS-01| GWi
-        CertMan -.-> GWe
-    end
-
-    subgraph DataStore ["Storage & Databases"]
-        LH[Longhorn block storage]:::storage
-        CNPG[CNPG operator]:::storage
-        PGDB[Postgres - authentik, gatus, mealie, n8n]:::storage
-        MDB[mariadb-operator]:::storage
-
-        CNPG -->|Manages| PGDB
-        PGDB -->|Claims PVs| LH
-        LH -->|Volume backups| S3
-        PGDB -->|Base backups + WAL| S3
-    end
-
-    subgraph Compute ["Compute & Workloads"]
-        KVirt[KubeVirt + CDI]:::compute
-        subgraph Apps ["Applications"]
-            Media[media-stack - Jellyfin, arr apps, Gluetun]:::compute
-            N8N[n8n]:::compute
-            Auth[authentik]:::compute
-            Misc[mealie, actual-budget, gatus, portfolio]:::compute
-        end
-
-        Cilium --> Apps
-        Cilium --> KVirt
-        Apps -->|Secrets| ESO
-        Apps -->|Persistent storage| LH
-        Apps -->|Database| DataStore
-        KVirt -->|Claims PVs| LH
-    end
-
-    subgraph SecLayer ["Security"]
-        Falco[Falco - modern eBPF + k8saudit]:::security
-        FB[Fluent Bit - kube-apiserver audit logs]:::security
-        FSide[Falcosidekick + UI]:::security
-        Talon[Falco Talon - response actions]:::security
-        Trivy[Trivy Operator - vulnerability and config scans]:::security
-
-        FB -->|Audit webhook| Falco
-        Falco -->|Alerts| FSide
-        FSide -->|priority >= error| Talon
-    end
-
-    subgraph Observability ["Observability"]
-        KPM[kube-prometheus-stack]:::obs
-        Loki[Grafana Loki]:::obs
-        Alloy[Grafana Alloy]:::obs
-        Grafana[Grafana]:::obs
-
-        Compute -->|Metrics| KPM
-        Compute -->|Pod logs| Alloy
-        Alloy --> Loki
-        Loki -.->|Datasource| Grafana
-        KPM --> Grafana
-        FSide -->|Alerts >= error| KPM
-    end
-
-    Trivy -->|ServiceMonitor| KPM
-
-    Argo -.->|Deploys & manages| Networking
-    Argo -.->|Deploys & manages| DataStore
-    Argo -.->|Deploys & manages| Compute
-    Argo -.->|Deploys & manages| SecLayer
-    Argo -.->|Deploys & manages| Observability
-```
-
-### Security (work in progress)
-
-Detection and response run today; posture scanning is new and Falco will be tuned for its noise. Kyverno (policy) is planned.
-
-```mermaid
-flowchart LR
-    Sys[Syscalls - modern eBPF driver]
-    Audit[kube-apiserver audit log]
-    FB{{Fluent Bit}}
-
-    Audit -->|Talos audit log tail| FB
-    FB -->|POST :9765/k8s-audit| Falco
-
-    subgraph Falco ["Falco DaemonSet"]
-        Rules[Rulesets - falco-rules, incubating, k8saudit]
-        Plugins[Plugins - container, k8smeta, k8saudit, json]
-    end
-
-    Sys --> Falco
-    Falco -->|JSON http_output :2801| Sidekick[Falcosidekick]
-
-    Sidekick -->|WEBUI| UI[Falcosidekick UI + redis-stack]
-    Sidekick -->|priority >= error| Talon[Falco Talon]
-    Sidekick -->|priority >= error| AM[Alertmanager - kube-prometheus-stack]
-    Talon -->|k8sevents notifier| Events[Kubernetes Events]
-
-    subgraph Posture ["Posture scanning"]
-        Trivy[Trivy Operator]
-        TServer[Trivy server - vulnerability DB]
-        Reports[(Report CRDs - vulnerabilities, config audit, secrets, RBAC, compliance)]
-
-        Trivy -->|scan jobs| TServer
-        Trivy --> Reports
-    end
-
-    Reports --> HL[Headlamp Trivy plugin]
-    Trivy -->|ServiceMonitor| Prom[Prometheus]
-
-    Kyverno[Kyverno - planned]:::planned
-    Kyverno -.->|PolicyReports| PR[Policy Reporter - planned]:::planned
-    classDef planned stroke-dasharray: 5 5;
-```
-
-### Hardware layout
+Top to bottom: who connects, how traffic enters, what runs, where data lives, and the hardware underneath.
 
 ```mermaid
 flowchart TB
-    subgraph Public ["Public Internet"]
-        direction LR
-        PubUser[Users / Clients]
-        PrivUser[Admin / Operator]
-        CFD[Cloudflare DNS]
-        CFT[Cloudflare Tunnel]
-        TS[Tailscale ZTNA]
+    accTitle: HomeCloud architecture
+    accDescr: Users and external services at the top, then ingress and platform, applications, storage, hardware and off-site backups.
+    classDef ext fill:#57606a,stroke:#424a53,color:#fff
+    classDef obs fill:#9a6700,stroke:#7d4e00,color:#fff
+    classDef sec fill:#cf222e,stroke:#a40e26,color:#fff
 
-        PubUser -->|DNS| CFD
-        PubUser -->|HTTPS| CFT
-        PrivUser -->|ZTNA| TS
+    users@{ shape: person, label: "Users" }
+    cf@{ icon: "logos:cloudflare-icon", form: "rounded", label: "Cloudflare DNS + Tunnel" }
+    ts@{ icon: "mdi:vpn", form: "rounded", label: "Tailscale" }
+    gh@{ icon: "mdi:github", form: "rounded", label: "GitHub - this repo" }
+    op@{ icon: "mdi:key-variant", form: "rounded", label: "1Password" }
+
+    mermaid edge["Ingress"] {
+        flowchart TB
+            classDef net fill:#0969da,stroke:#0550ae,color:#fff
+            cfd["cloudflared"]:::net
+            gwe["Gateway external"]:::net
+            gwi["Gateway internal"]:::net
+            cil["Cilium CNI + L2"]:::net
+            cfd --> gwe --> cil
+            gwi --> cil
+    }
+    mermaid platform["Platform"] {
+        flowchart TB
+            classDef plat fill:#8250df,stroke:#6639ba,color:#fff
+            argo["ArgoCD"]:::plat
+            eso["External Secrets"]:::plat
+            certs["cert-manager + external-dns"]:::plat
+            cnpg["CloudNativePG operator"]:::plat
+            argo --> eso -->|API token| certs
+            argo --> cnpg
+    }
+    mermaid apps["Applications"] {
+        flowchart TB
+            classDef app fill:#bf3989,stroke:#99286e,color:#fff
+            auth["authentik SSO"]:::app
+            web["portfolio, gatus, opengym"]:::app
+            n8n["n8n in Kata microVMs"]:::app
+            sso["mealie, actual-budget"]:::app
+            media["media-stack"]:::app
+            auth -->|OIDC| sso
+            web ~~~ media
+    }
+    mermaid storage["Data"] {
+        flowchart TB
+            classDef data fill:#1a7f37,stroke:#116329,color:#fff
+            pg[("Postgres")]:::data
+            redis[("Redis")]:::data
+            files[("App files")]:::data
+            lh["Longhorn, 2 replicas"]:::data
+            pg & redis & files --> lh
+    }
+    mermaid hw["Hardware - Talos Linux"] {
+        architecture
+            group lan(cloud)[Home LAN]
+            service router(internet)[Router] in lan
+            service cp(server)[Control plane] in lan
+            service worker(server)[Worker] in lan
+            service d1(disk)[NVMe] in lan
+            service d2(disk)[NVMe] in lan
+            junction sw in lan
+            router:B -- T:sw
+            cp:R -- L:sw
+            sw:R -- L:worker
+            cp:B -- T:d1
+            worker:B -- T:d2
+            align row cp sw worker
+            align column cp d1
+            align column worker d2
+    }
+    s3@{ icon: "logos:aws-s3", form: "rounded", label: "S3 backups" }
+    secure["Security - Falco, Trivy"]:::sec
+    observe["Observability - Prometheus, Loki, Grafana"]:::obs
+
+    users --> cf
+    users --> ts
+    users ~~~ gh & op
+    cf req@--> edge
+    req@{ animate: true }
+    ts --> edge
+    gh -->|manifests| platform
+    op -->|secrets| platform
+    edge -->|requests| apps
+    platform -->|deploys| apps
+    apps --> storage
+    apps -->|metrics, logs| observe
+    secure -->|alerts| observe
+    storage -->|volumes| hw
+    storage -->|backups, WAL| s3
+```
+
+This diagram and the file trees need Mermaid 13 (embedded diagrams, `treeView`); older renderers show an error. Icons need the `logos` and `mdi` Iconify packs.
+
+The rest of the picture, one flow per diagram:
+
+| Flow | Where |
+| --- | --- |
+| Network, requests, metrics and logs | below |
+| Git to cluster, and secrets | [`cluster/docs/argocd.md`](cluster/docs/argocd.md) |
+| Bare node to GitOps | [`cluster/README.md`](cluster/README.md#bootstrap-order) |
+| Backups and restores | [`cluster/docs/backup-restore.md`](cluster/docs/backup-restore.md) |
+| Threat detection and scanning | [`gitops/security/README.md`](gitops/security/README.md) |
+
+### Network
+
+```mermaid
+---
+config:
+  elk:
+    considerModelOrder: NODES_AND_EDGES
+    forceNodeModelOrder: true
+    layeringStrategy: LONGEST_PATH_SOURCE
+---
+flowchart TB
+    accTitle: Network topology
+    accDescr: Public services reach the home router, which connects through the LAN switch to the two-node cluster.
+    classDef ext fill:#57606a,stroke:#424a53,color:#fff
+    classDef net fill:#0969da,stroke:#0550ae,color:#fff
+    classDef plat fill:#8250df,stroke:#6639ba,color:#fff
+    classDef planned fill:none,stroke:#8b949e,stroke-dasharray:5 5
+    classDef zone fill:none,stroke:#8b949e
+
+    subgraph public ["Public internet"]
+        cf["Cloudflare<br/>DNS + Tunnel"]:::ext
+        ts["Tailscale<br/>tailnet"]:::ext
     end
 
-    subgraph Network ["Home Network - 10.10.16.0/20"]
-        direction TB
-        Router[Main router - 10.10.31.254, DNS]
-        Switch[LAN switch]
+    subgraph home ["Home network - 10.10.16.0/20"]
+        router["Router and DNS<br/>10.10.31.254"]:::net
+        switch["LAN switch"]:::net
+        pi["Raspberry Pi<br/>Pi-hole, netboot<br/>planned"]:::planned
 
-        Router --> Switch
-
-        subgraph Cluster ["HomeCloud Kubernetes Cluster"]
-            direction LR
-            K8sVIP[API VIP - k8s.nulcell.com / 10.10.25.25]
-            CP1[talos-tgu-9aw - control plane, 10.10.17.5]
-            W1[talos-ztk-5fl - worker, 10.10.27.254]
-            LB[Cilium L2 LB pool - 10.10.20.0-254]
-
-            K8sVIP <-->|VIP| CP1
-            W1 -->|API| K8sVIP
-            CP1 --- LB
-            W1 --- LB
+        subgraph cluster ["HomeCloud cluster"]
+            cp["Control plane<br/>talos-tgu-9aw<br/>10.10.17.5"]:::plat
+            worker["Worker<br/>talos-ztk-5fl<br/>10.10.27.254"]:::plat
+            vip["API VIP<br/>k8s.nulcell.com<br/>10.10.25.25"]:::plat
+            lb["Cilium L2 pool<br/>10.10.20.0-254"]:::net
+            gwi["Gateway internal<br/>10.10.20.2"]:::net
+            gwe["Gateway external<br/>10.10.20.6"]:::net
         end
-
-        Switch <-->|LAN| Cluster
     end
 
-    Router -->|WAN| Public
-    CFT -->|cloudflared to internal Gateway| Cluster
-    TS -->|ZTNA| Cluster
+    cf <-->|outbound tunnel| home
+    ts <-->|WireGuard| home
+    router --- switch
+    switch --- cp
+    switch --- worker
+    switch -.- pi
+    cp -->|holds| vip
+    cp -->|announces| lb
+    worker -->|announces| lb
+    lb --> gwi
+    lb --> gwe
+
+    class public,home,cluster zone
+```
+
+### Request paths
+
+Public apps enter through the tunnel. Everything else resolves to a private Gateway IP, so it only works from the LAN or the tailnet.
+
+```mermaid
+---
+config:
+  elk:
+    considerModelOrder: NODES_AND_EDGES
+    forceNodeModelOrder: true
+    layeringStrategy: LONGEST_PATH_SOURCE
+---
+flowchart TB
+    accTitle: Request paths
+    accDescr: Internet requests go through Cloudflare and cloudflared. LAN and tailnet requests go straight to a Gateway IP.
+    classDef ext fill:#57606a,stroke:#424a53,color:#fff
+    classDef net fill:#0969da,stroke:#0550ae,color:#fff
+    classDef app fill:#bf3989,stroke:#99286e,color:#fff
+
+    inet(["Internet user"]):::ext
+    lan(["LAN device"]):::ext
+    tail(["Tailnet device"]):::ext
+
+    cf["Cloudflare edge<br/>public TLS"]:::ext
+    sr["Tailscale subnet router<br/>10.10.16.0/20"]:::net
+    cfd["cloudflared<br/>DaemonSet"]:::net
+    gwe["Gateway external<br/>10.10.20.6"]:::net
+    gwi["Gateway internal<br/>10.10.20.2"]:::net
+
+    direct["No Gateway<br/>recipes, gym"]:::app
+    pub["Public apps<br/>nulcell.com, auth, budget,<br/>workflow, status"]:::app
+    priv["Private apps<br/>jellyfin, seerr, the arr apps,<br/>qbittorrent, budget-api"]:::app
+    admin["Admin UIs<br/>argocd, grafana, longhorn,<br/>headlamp, falcosidekick"]:::app
+
+    inet p1@--> cf
+    lan -->|private IP from DNS| gwe
+    lan --> gwi
+    tail --> sr
+    cf p2@-->|tunnel| cfd
+    sr --> gwe
+    sr --> gwi
+    cfd -->|ClusterIP| direct
+    cfd p3@-->|origin hostname| gwe
+    gwe p4@--> pub
+    gwe --> priv
+    gwi --> admin
+
+    p1@{ animate: true }
+    p2@{ animate: true }
+    p3@{ animate: true }
+    p4@{ animate: true }
+```
+
+Both Gateways terminate the same `*.nulcell.com` / `*.external.nulcell.com` certificate. cloudflared only forwards the hostnames it lists, so the private apps on `external` stay unpublished. The subnet router is a Tailscale `Connector` in [`gitops/operators/tailscale/subnet-router.yaml`](gitops/operators/tailscale/subnet-router.yaml).
+
+### Metrics, logs and alerts
+
+```mermaid
+---
+config:
+  elk:
+    considerModelOrder: NODES_AND_EDGES
+    forceNodeModelOrder: true
+    layeringStrategy: LONGEST_PATH_SOURCE
+---
+flowchart TB
+    accTitle: Observability data flow
+    accDescr: Metrics flow to Prometheus, application logs through Alloy to Loki, and both end in Grafana. Alerts go to Alertmanager.
+    classDef plat fill:#8250df,stroke:#6639ba,color:#fff
+    classDef app fill:#bf3989,stroke:#99286e,color:#fff
+    classDef obs fill:#9a6700,stroke:#7d4e00,color:#fff
+    classDef sec fill:#cf222e,stroke:#a40e26,color:#fff
+
+    gatus["Gatus<br/>probes hosted URLs"]:::app
+    targets["Platform and apps<br/>ServiceMonitors, PodMonitors, etcd"]:::plat
+    pods["App pods<br/>stdout logs"]:::app
+    falco["Falcosidekick<br/>priority >= error"]:::sec
+
+    prom[("Prometheus<br/>30 days")]:::obs
+    alloy["Grafana Alloy<br/>skips system namespaces"]:::obs
+    loki[("Loki<br/>7 days")]:::obs
+    am["Alertmanager"]:::obs
+    graf["Grafana<br/>grafana.nulcell.com"]:::obs
+
+    gatus -->|uptime metrics| prom
+    targets -->|scraped| prom
+    pods -->|Kubernetes API| alloy
+    alloy -->|push| loki
+    prom -->|firing rules| am
+    falco -->|alerts| am
+    prom --> graf
+    loki --> graf
 ```

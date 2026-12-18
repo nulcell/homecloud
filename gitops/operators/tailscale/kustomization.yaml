@@ -14,3 +14,4 @@ helmCharts:
 resources:
   - namespace.yaml
   - operator-oauth-external-secret.yaml
+  - subnet-router.yaml
