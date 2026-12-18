@@ -49,7 +49,7 @@ recurring-job-group.longhorn.io/backup: enabled
 
 Never labeled: `media-stack-data` (restore it with `manifests/loader-ssh.yaml`) and Prometheus.
 
-Labeled in git: the `media-stack-*-config` PVCs (one per app), `actualbudget-data`, `mealie-data` and `opengym-data`. Everything else (Grafana, Alertmanager, Loki, Redis, Postgres - see below) is deliberately not backed up by Longhorn. To back up another PVC whose chart cannot set labels, add a kustomize `patches` entry that adds them.
+Labeled in git: the `media-stack-*-config` PVCs (one per app), `actualbudget-server-data`, `mealie-data` and `opengym-data`. Everything else (Grafana, Alertmanager, Loki, Redis, Postgres - see below) is deliberately not backed up by Longhorn. To back up another PVC whose chart cannot set labels, add a kustomize `patches` entry that adds them.
 
 A new volume gets 2 replicas. Existing volumes are raised once:
 

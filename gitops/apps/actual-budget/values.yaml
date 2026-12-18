@@ -13,7 +13,7 @@ workloads:
   # Named like the release so the Service stays `actualbudget`, which the API and route address.
   actualbudget:
     replicas: 1
-    # The data directory is SQLite files on an RWX volume; never run two pods on it at once.
+    # The data directory is SQLite files; never run two pods on it at once.
     spec:
       strategy:
         type: Recreate
@@ -22,6 +22,27 @@ workloads:
       runAsUser: 1001
       runAsGroup: 1001
       fsGroup: 1001
+    # One-off copy from the old RWX volume; drop it with `persistence.data`.
+    initContainers:
+      copy-data:
+        image: {repository: docker.io/library/busybox, tag: 1.37.0}
+        # Fails, keeping the app down, unless every file matches the original.
+        # lost+found is root-only, so it is skipped.
+        command:
+          - sh
+          - -ec
+          - |
+            [ ! -e /new/.copied ] || exit 0
+            cd /old
+            find . -mindepth 1 -maxdepth 1 ! -name lost+found -exec cp -a {} /new/ \;
+            files=$(find . -name lost+found -prune -o -type f -print | wc -l)
+            bad=$(find . -name lost+found -prune -o -type f ! -exec cmp -s {} /new/{} \; -print)
+            [ "$files" -gt 0 ] && [ -z "$bad" ] || { echo "copy failed, $files files, mismatch: $bad"; exit 1; }
+            touch /new/.copied
+            echo "copied and verified $files files"
+        resources:
+          requests: {cpu: 100m, memory: 64Mi}
+          limits: {memory: 256Mi}
     containers:
       actualbudget:
         image:
@@ -110,16 +131,26 @@ workloads:
         - {workload: actualbudget, port: http}
 
 persistence:
-  data:
-    size: 10Gi
+  server-data:
+    size: 5Gi
     storageClass: longhorn
-    accessMode: ReadWriteMany
-    labels:
+    accessMode: ReadWriteOnce
+    labels: &backup
       recurring-job.longhorn.io/source: enabled
       recurring-job-group.longhorn.io/backup: enabled
     advancedMounts:
       actualbudget:
+        copy-data: [{path: /new}]
         actualbudget: [{path: /data}]
+  # Old volume, read-only copy source. Remove once the app is verified.
+  data:
+    size: 10Gi
+    storageClass: longhorn
+    accessMode: ReadWriteMany
+    labels: *backup
+    advancedMounts:
+      actualbudget:
+        copy-data: [{path: /old, readOnly: true}]
   tmp:
     type: emptyDir
     advancedMounts:
