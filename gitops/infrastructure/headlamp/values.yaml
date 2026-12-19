@@ -51,7 +51,7 @@ initContainers:
       - |
         mkdir -p /build/plugins &&
         wget -qO /tmp/plugin-catalog-plugin.tar.gz \
-          https://github.com/headlamp-k8s/plugins/releases/download/plugin-catalog-0.4.4/headlamp-k8s-plugin-catalog-0.5.0.tar.gz &&
+          https://github.com/headlamp-k8s/plugins/releases/download/plugin-catalog-0.5.0/headlamp-k8s-plugin-catalog-0.5.0.tar.gz &&
         tar -xzf /tmp/plugin-catalog-plugin.tar.gz -C /build/plugins/
     volumeMounts:
       - mountPath: /build/plugins
@@ -66,7 +66,7 @@ initContainers:
       - |
         mkdir -p /build/plugins &&
         wget -qO /tmp/app-catalog-plugin.tar.gz \
-          https://github.com/headlamp-k8s/plugins/releases/download/app-catalog-0.10.0/app-catalog-0.9.1.tar.gz &&
+          https://github.com/headlamp-k8s/plugins/releases/download/app-catalog-0.10.0/app-catalog-0.10.0.tar.gz &&
         tar -xzf /tmp/app-catalog-plugin.tar.gz -C /build/plugins/
     volumeMounts:
       - mountPath: /build/plugins
