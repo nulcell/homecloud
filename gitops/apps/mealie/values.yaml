@@ -2,6 +2,7 @@ workloads:
   mealie:
     replicas: 1
     spec:
+      revisionHistoryLimit: 2
       strategy:
         type: Recreate
     imagePullSecrets: [dockerhub-credentials]

@@ -123,6 +123,7 @@ workloads:
   sonarr:
     name: sonarr
     spec:
+      revisionHistoryLimit: 2
       strategy: { type: Recreate }
     containers:
       sonarr:
@@ -139,6 +140,7 @@ workloads:
   radarr:
     name: radarr
     spec:
+      revisionHistoryLimit: 2
       strategy: { type: Recreate }
     containers:
       radarr:
@@ -155,6 +157,7 @@ workloads:
   bazarr:
     name: bazarr
     spec:
+      revisionHistoryLimit: 2
       strategy: { type: Recreate }
     containers:
       bazarr:
@@ -175,6 +178,7 @@ workloads:
   servarr:
     name: servarr
     spec:
+      revisionHistoryLimit: 2
       strategy: { type: Recreate }
     initContainers:
       gluetun:

@@ -3,6 +3,7 @@ workloads:
     replicas: 1
     # The API writes JSON files to an RWO volume; two pods must never overlap.
     spec:
+      revisionHistoryLimit: 2
       strategy:
         type: Recreate
     containers:

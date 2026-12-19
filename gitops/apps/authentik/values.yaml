@@ -11,6 +11,7 @@ authentik:
 
 # Inject secrets from Kubernetes secrets into both server and worker
 global:
+  revisionHistoryLimit: 2
   imagePullSecrets:
     - name: dockerhub-credentials
   # To override bitnami images

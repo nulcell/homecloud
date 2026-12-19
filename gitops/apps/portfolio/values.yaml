@@ -1,5 +1,6 @@
 workloads:
   portfolio:
+    spec: {revisionHistoryLimit: 2}
     replicas: 2
     imagePullSecrets: [dockerhub-credentials]
     podSecurityContext:

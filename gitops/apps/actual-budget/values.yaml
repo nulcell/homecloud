@@ -15,6 +15,7 @@ workloads:
     replicas: 1
     # The data directory is SQLite files; never run two pods on it at once.
     spec:
+      revisionHistoryLimit: 2
       strategy:
         type: Recreate
     imagePullSecrets: [dockerhub-credentials]
@@ -62,6 +63,7 @@ workloads:
 
   # REST wrapper for n8n and scripts. /data is a re-downloadable budget cache, so an emptyDir.
   http-api:
+    spec: {revisionHistoryLimit: 2}
     name: actual-http-api # keep the old object name; workflows may address the Service
     replicas: 1
     imagePullSecrets: [dockerhub-credentials]

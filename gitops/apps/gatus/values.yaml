@@ -1,5 +1,6 @@
 workloads:
   gatus:
+    spec: {revisionHistoryLimit: 2}
     # Single replica: Gatus has no leader election, so extra replicas would
     # duplicate every check and alert. History lives in Postgres.
     replicas: 1
