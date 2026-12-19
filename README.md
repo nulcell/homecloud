@@ -29,7 +29,7 @@ treeView
     scripts/ ## validate.sh and cluster.sh, behind the mise tasks
     network/
         netboot/ ## notes for the planned provisioning host
-    renovate.json5 ## version bumps, every 4h
+    renovate.json5 ## version bumps, every 2h
     .mise.toml ## pinned CLIs and tasks
 ```
 
@@ -46,7 +46,7 @@ mise install   # everything pinned in .mise.toml
 
 `op` (1Password CLI) is the only required tool not managed by mise. It backs the `op://homecloud/...` URIs used in `.env` generation and in re-encrypting the bootstrap credential.
 
-Common tasks live in `.mise.toml` - `mise tasks` lists them (`render`, `validate`, `bootstrap`, `talos:upgrade`, `talos:upgrade-k8s`, `restore`, `cluster:shutdown`, `cluster:start`, `argo:sync`). PRs touching `gitops/` run `mise run validate` in [`.github/workflows/validate.yml`](.github/workflows/validate.yml).
+Common tasks live in `.mise.toml` - `mise tasks` lists them (`render`, `validate`, `bootstrap`, `talos:upgrade`, `talos:upgrade-k8s`, `restore`, `cluster:shutdown`, `cluster:start`, `argo:sync`). PRs touching `gitops/` or `cluster/bootstrap/` run `mise run validate` in [`.github/workflows/validate.yml`](.github/workflows/validate.yml).
 
 ## What's running
 

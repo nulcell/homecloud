@@ -48,7 +48,7 @@ usage = 'arg "<dir>"'
 run = 'kustomize build --enable-helm "$usage_dir"; git clean -fdXq -- "$usage_dir/charts"'
 
 [tasks.validate]
-description = "Render + schema-check gitops dirs (all, or the ones given)"
+description = "Render + schema-check gitops dirs and cluster/bootstrap (all, or the ones given)"
 usage = 'arg "[dirs]" var=#true'
 run = "scripts/validate.sh $usage_dirs"
 

@@ -15,6 +15,10 @@
     'renovate',
   ],
   semanticCommits: 'enabled',
+  // Dependabot bumps actions (.github/dependabot.yml); Renovate's token has no `workflow` scope.
+  'github-actions': {
+    enabled: false,
+  },
   packageRules: [
     {
       matchUpdateTypes: [
@@ -46,13 +50,6 @@
       semanticCommitScope: 'bootstrap',
     },
     {
-      matchManagers: [
-        'github-actions',
-      ],
-      groupName: 'github actions',
-      semanticCommitScope: 'ci',
-    },
-    {
       matchDatasources: [
         'docker',
       ],
@@ -79,16 +76,6 @@
         'patch',
       ],
       automerge: false,
-    },
-    {
-      matchManagers: [
-        'github-actions',
-      ],
-      matchUpdateTypes: [
-        'minor',
-        'patch',
-      ],
-      automerge: true,
     },
     {
       matchUpdateTypes: [

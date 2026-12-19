@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - gitops/**
+      - cluster/bootstrap/**
       - scripts/validate.sh
       - .mise.toml
 
@@ -22,17 +23,17 @@ jobs:
       - name: Install tools
         uses: jdx/mise-action@v5.6.1
         with:
-          install_args: helm kustomize kubeconform
+          install_args: helm helmfile kustomize kubeconform
 
       - name: Render and schema-check changed dirs
         run: |
           dirs=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" \
-            | grep -oE '^gitops/(infrastructure|operators|security|services|apps)/[^/]+' | sort -u \
+            | grep -oE '^(gitops/(infrastructure|operators|security|services|apps)/[^/]+|cluster/bootstrap)' | sort -u \
             | while read -r d; do [ -d "$d" ] && echo "$d"; done || true)
           # Tooling changes re-check everything.
           if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qE '^(scripts/validate\.sh|\.mise\.toml)$'; then
             dirs=""
           elif [ -z "$dirs" ]; then
-            echo "No live gitops dirs changed."; exit 0
+            echo "No live dirs changed."; exit 0
           fi
           scripts/validate.sh $dirs

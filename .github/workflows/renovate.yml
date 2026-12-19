@@ -2,7 +2,9 @@ name: Renovate
 
 on:
   schedule:
-    - cron: "0 */4 * * *"
+    - cron: "17 */2 * * *" # off the hour: GitHub delays and drops jobs at minute 0
+  push: # rebase open PRs right after a merge
+    branches: [main]
   workflow_dispatch: {}
 
 concurrency:

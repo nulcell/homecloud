@@ -30,8 +30,8 @@
 # - Jellyfin reads the same PVC. A file that's mid-stream when this Job
 #   replaces it will give the client an I/O error. Run during off-hours
 #   or pause playback while it's active.
-# - `/dev/dri/renderD128` is hostPath-mounted from talos-control-1 (pinned
-#   via spec.nodeName). Change the nodeName if your iGPU lives elsewhere.
+# - `/dev/dri/renderD128` is hostPath-mounted. Uncomment
+#   spec.nodeName to pin the Job to the node with the iGPU.
 # - VAAPI 10-bit HEVC encode requires a GPU that supports it (Vega/RDNA+).
 #   Older iGPUs will fail on 10-bit sources; those files will be logged
 #   FAIL and left untouched.
@@ -293,7 +293,7 @@ spec:
     spec:
       restartPolicy: Never
       # # Pinned to the node that exposes /dev/dri (the iGPU-bearing host).
-      # nodeName: talos-control-1
+      # nodeName: talos-tgu-9aw
       containers:
         - name: transcode
           image: lscr.io/linuxserver/ffmpeg:latest

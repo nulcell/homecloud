@@ -22,7 +22,7 @@ flowchart TB
     classDef sec fill:#cf222e,stroke:#a40e26,color:#fff
     classDef data fill:#1a7f37,stroke:#116329,color:#fff
 
-    ren["Renovate<br/>every 4h"]:::ext
+    ren["Renovate<br/>every 2h"]:::ext
     you["You"]:::ext
     pr["Pull request"]:::net
     ci["Validate<br/>kustomize build + kubeconform"]:::net
