@@ -78,7 +78,3 @@ Things we've hit; most come from running a single control plane.
 - **Installer flavor.** The control plane was first installed with `metal-installer-secureboot`, everything now uses `metal-installer`. Fine while firmware SecureBoot is off (`talosctl get securitystate`) and no volume is TPM-encrypted.
 - **Never patch on top of a patched config.** List entries append, so the live config ends up with duplicates. Always render from `generated/` with `mise run talos:render` and `apply-config` the result.
 - **Longhorn data** lives in the `longhorn` `UserVolumeConfig` (`/var/mnt/longhorn`, a directory on `EPHEMERAL`). Upgrades keep it; a reset that wipes `EPHEMERAL` deletes the node's replicas.
-
-## History: Talos 1.13 → 1.14 (done 2026-11-28)
-
-1.14 split `v1alpha1` into documents, and `KubeletConfig` has no `extraMounts`, so Longhorn had to leave `/var/lib/longhorn` (a kubelet bind mount) first. Order used: upgrade Talos on both nodes with the old config; `talosctl patch mc` only the `UserVolumeConfig`; per node, disable the old Longhorn disk, delete the node's replicas, swap the disk for `/var/mnt/longhorn` and wait for the rebuild (Longhorn won't ready a second disk on the same filesystem); then apply the rendered multi-document config, worker first. Deliberately left out: `SecurityProfileConfig` (workload isolation - test Longhorn first) and the `VolumeConfig` mounting `EPHEMERAL` nosuid/nodev. etcd metrics stay on `:2381` via `listen-metrics-urls` (1.14 otherwise moves them to `:2383`).

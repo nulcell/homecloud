@@ -1,4 +1,3 @@
-# metrics-server 3.13.0 values.
 # `--kubelet-insecure-tls` is the homelab shortcut; tighten once kubelet
 # server-cert rotation is trusted by the cluster CA.
 args:

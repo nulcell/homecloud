@@ -1,5 +1,5 @@
-# Cilium 1.19.4 values for Talos (kube-proxy replacement + L2 LB + Gateway API).
-# See https://docs.cilium.io/en/v1.19/installation/k8s-install-helm/
+# Cilium values for Talos (kube-proxy replacement + L2 LB + Gateway API).
+# See https://docs.cilium.io/en/stable/installation/k8s-install-helm/
 
 kubeProxyReplacement: true
 
@@ -26,9 +26,8 @@ bpf:
 # Hubble) is intentionally OFF: with bpf.hostLegacyRouting=true above, host-
 # originated packets follow the kernel routing table directly to the peer node
 # rather than through cilium_wg0 - which is required for kube-apiserver to
-# reach extension APIServer pods on remote nodes (metrics-server,
-# rancher's imperative-api-extension, etc.). Trusted home LAN, so plaintext
-# host-network traffic between nodes is acceptable.
+# reach extension APIServer pods on remote nodes (metrics-server). Trusted home
+# LAN, so plaintext host-network traffic between nodes is acceptable.
 encryption:
   enabled: true
   type: wireguard
@@ -81,10 +80,10 @@ securityContext:
 resources:
   requests:
     cpu: 100m
-    memory: 512Mi # Increased baseline because Hubble and Gateway API cache rules in memory
+    memory: 896Mi # Increased baseline because Hubble and Gateway API cache rules in memory
   limits:
     cpu: 1000m # Generous core limit to avoid compilation lag when eBPF maps regenerate
-    memory: 1024Mi # Safe upper bound to insulate the host from memory leaks
+    memory: 1536Mi # Safe upper bound to insulate the host from memory leaks
 
 envoy:
   resources:
@@ -100,10 +99,10 @@ operator:
   resources:
     requests:
       cpu: 10m
-      memory: 64Mi
+      memory: 96Mi
     limits:
-      cpu: 200m
-      memory: 128Mi
+      cpu: 500m
+      memory: 256Mi
   # Operator metrics on :9963/metrics - scraped via the ServiceMonitor below.
   prometheus:
     enabled: true
@@ -170,4 +169,4 @@ hubble:
           memory: 32Mi
         limits:
           cpu: 100m
-          memory: 64Mi
+          memory: 128Mi

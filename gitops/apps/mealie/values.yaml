@@ -90,8 +90,9 @@ workloads:
             timeoutSeconds: 3
             failureThreshold: 3
         resources:
-          requests: {cpu: 250m, memory: 512Mi}
-          limits: {cpu: 1000m, memory: 1Gi}
+          # Limits leave room for recipe imports.
+          requests: {cpu: 100m, memory: 512Mi}
+          limits: {cpu: 2000m, memory: 1536Mi}
     services:
       mealie:
         ports:
@@ -100,9 +101,6 @@ workloads:
       ingress:
         # No HTTPRoute: cloudflared forwards straight to the Service.
         - {namespace: cloudflared, port: http}
-        # Unverified whether homarr widgets use the internal Service URL -
-        # allowed for now, tighten once confirmed unused.
-        - {namespace: homarr, port: http}
       egress:
         - {datastore: postgres}
         # Recipe scraping and OIDC discovery reach arbitrary hosts.

@@ -10,7 +10,7 @@ mise run cluster:start
 
 1. Halts KubeVirt VMs, remembering each `runStrategy` in an annotation (skipped when KubeVirt isn't installed).
 2. Hibernates every CNPG cluster.
-3. Cordons every node and deletes the pods in namespaces holding Longhorn volumes. Controllers recreate them as `Pending`, so volumes detach while replica counts stay as in git. ArgoCD, HPAs, KEDA and operators need no handling.
+3. Cordons every node and deletes the pods in namespaces holding Longhorn volumes. Controllers recreate them as `Pending`, so volumes detach while replica counts stay as in git. ArgoCD, HPAs and operators need no handling.
 4. Waits for every Longhorn volume to be `detached`; aborts (nothing powered off) if any is not.
 5. `talosctl shutdown --force`, workers first (no drain needed: everything is detached).
 

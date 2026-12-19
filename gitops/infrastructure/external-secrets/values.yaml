@@ -8,6 +8,18 @@ leaderElect: true
 
 concurrent: 1
 
+resources:
+  requests: {cpu: 10m, memory: 128Mi}
+  limits: {memory: 512Mi}
+webhook:
+  resources:
+    requests: {cpu: 10m, memory: 64Mi}
+    limits: {memory: 256Mi}
+certController:
+  resources:
+    requests: {cpu: 10m, memory: 96Mi}
+    limits: {memory: 192Mi}
+
 serviceMonitor:
   # -- Specifies whether to create a ServiceMonitor resource for collecting Prometheus metrics
   enabled: true

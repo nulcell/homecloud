@@ -11,6 +11,9 @@ spec:
     spec:
       containers:
         - name: falcosidekick
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {memory: 192Mi}
           env:
             - name: ALERTMANAGER_HOSTPORT
               value: http://kps-alertmanager.monitoring:9093
@@ -41,6 +44,9 @@ spec:
     spec:
       containers:
         - name: falcosidekick-ui
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {memory: 128Mi}
           env:
             - name: FALCOSIDEKICK_UI_TTL
               value: 1d

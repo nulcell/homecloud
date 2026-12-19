@@ -105,14 +105,11 @@ Both Falco and falcosidekick are scraped via ServiceMonitors in [`monitoring.yam
 - **Server**: one built-in Trivy server (`trivy-server`, 5Gi Longhorn volume, not backed up) keeps the vulnerability DB; scan jobs are its clients, so they never race to initialise a local DB.
 - **Scope**: every namespace except `kube-system`, `kube-public`, `kube-node-lease` and `trivy` itself.
 - **Viewing**: the Trivy plugin in Headlamp, and Prometheus metrics through a ServiceMonitor (per-CVE metrics are off to keep cardinality down).
-- **Falco noise**: scan jobs pull images and the node collector mounts host paths, which trips Falco rules. Expect alerts at first; suppress the known-good ones in [`falco/custom-rules.yaml`](falco/custom-rules.yaml).
+- **No SBOM reports**: `sbomGenerationEnabled` is off. They were ~100MB of etcd objects re-listed about every 10 minutes, a suspected cause of kube-apiserver memory swings.
+- **Falco noise**: scan jobs pull images and the node collector mounts host paths, which trips Falco rules. Suppress the known-good ones in [`falco/custom-rules.yaml`](falco/custom-rules.yaml).
 
 ## Planned: Kyverno
 
 Not deployed. Kyverno is the intended policy engine over OPA Gatekeeper - policies are Kubernetes YAML rather than Rego, it emits `PolicyReport` CRDs natively for a future Policy Reporter, and its mutate/generate rules can inject repo-wide defaults (imagePullSecrets, baseline network policies) instead of every chart repeating them.
 
 When it lands it becomes a second directory here, `gitops/security/kyverno/`, picked up automatically by the `security` ApplicationSet at wave 10.
-
-## Parked
-
-[`gitops/experimental/security/`](../experimental/security/) holds Kubescape. No ApplicationSet reads that tree, so it does not run.

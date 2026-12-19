@@ -46,15 +46,15 @@ singleBinary:
   replicas: 1
   resources:
     limits:
-      cpu: 3
-      memory: 4Gi
+      cpu: 1
+      memory: 1536Mi
     requests:
-      cpu: 2
-      memory: 2Gi
+      cpu: 100m
+      memory: 512Mi
   extraEnv:
     # Keep a little bit lower than memory limits
     - name: GOMEMLIMIT
-      value: 3750MiB
+      value: 1350MiB
   persistence:
     enabled: true
     size: 20Gi

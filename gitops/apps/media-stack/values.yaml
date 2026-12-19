@@ -77,8 +77,8 @@ workloads:
             timeoutSeconds: 15
             failureThreshold: 12
         resources:
-          requests: { cpu: 2000m, memory: 2Gi }
-          limits: { memory: 8Gi }
+          requests: { cpu: 500m, memory: 1Gi }
+          limits: { memory: 4Gi }
         # TEMPORARY - proves VAAPI by bypassing the Kubernetes device cgroup.
         # Drop once a device plugin (e.g. squat/generic-device-plugin) exposes
         # /dev/dri for non-privileged GPU access.
@@ -91,15 +91,12 @@ workloads:
           web: 8096
           discovery: { port: 7359, protocol: UDP }
           dlna: { port: 1900, protocol: UDP }
-    # Shared by every web app below: any peer in the namespace, the gateway on the
-    # web port(s), and homarr - unverified whether its widgets use the internal
-    # Service URLs; tighten once confirmed unused.
+    # Shared by every web app below: any peer in the namespace, and the gateway on the web port(s).
     # Egress is open: these apps reach arbitrary metadata/subtitle providers.
     networkPolicy: &webPolicy
       ingress:
         - { namespace: media }
         - gateway
-        - { namespace: homarr, port: web }
       egress: [world]
 
   seerr:
@@ -113,7 +110,7 @@ workloads:
         ports: { web: 5055 }
         probes: { startup: {}, liveness: {}, readiness: {} }
         resources:
-          requests: { cpu: 400m, memory: 256Mi }
+          requests: { cpu: 50m, memory: 320Mi }
           limits: { memory: 512Mi }
     services:
       seerr:
@@ -130,7 +127,7 @@ workloads:
         image: { repository: lscr.io/linuxserver/sonarr, tag: 4.0.20 }
         ports: { web: 8989 }
         resources:
-          requests: { cpu: 400m, memory: 256Mi }
+          requests: { cpu: 50m, memory: 256Mi }
           limits: { memory: 1Gi }
     services:
       sonarr:
@@ -147,7 +144,7 @@ workloads:
         image: { repository: lscr.io/linuxserver/radarr, tag: 7.0.3 }
         ports: { web: 7878 }
         resources:
-          requests: { cpu: 400m, memory: 256Mi }
+          requests: { cpu: 50m, memory: 512Mi }
           limits: { memory: 1Gi }
     services:
       radarr:
@@ -166,7 +163,7 @@ workloads:
         # Serves no /ping.
         probes: { startup: {}, liveness: {}, readiness: {} }
         resources:
-          requests: { cpu: 400m, memory: 128Mi }
+          requests: { cpu: 50m, memory: 256Mi }
           limits: { memory: 512Mi }
     services:
       bazarr:
@@ -235,7 +232,7 @@ workloads:
           readiness:
             { httpGet: { path: /ping, port: 9696 }, periodSeconds: 30, timeoutSeconds: 15, failureThreshold: 12 }
         resources:
-          requests: { cpu: 400m, memory: 256Mi }
+          requests: { cpu: 50m, memory: 256Mi }
           limits: { memory: 1Gi }
       qbittorrent:
         image: { repository: lscr.io/linuxserver/qbittorrent, tag: 5.3.1 }
@@ -253,8 +250,9 @@ workloads:
             failureThreshold: 3
           readiness: {}
         resources:
-          requests: { cpu: 500m, memory: 512Mi }
-          limits: { memory: 2Gi }
+          # Downloads fill the page cache, which counts against the limit; 2Gi was OOM-killed.
+          requests: { cpu: 100m, memory: 256Mi }
+          limits: { memory: 4Gi }
     services:
       prowlarr:
         name: prowlarr
@@ -269,8 +267,6 @@ workloads:
       ingress:
         - { namespace: media }
         - gateway
-        - { namespace: homarr, port: 9696 }
-        - { namespace: homarr, port: 8080 }
       egress: [world]
 
 # One RWO volume per app: SQLite on RWX (NFS) hangs for up to 40s when the kernel

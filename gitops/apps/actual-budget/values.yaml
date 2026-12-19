@@ -46,8 +46,8 @@ workloads:
           readiness:
             httpGet: {path: /, port: http}
         resources:
-          requests: {cpu: 500m, memory: 1Gi}
-          limits: {memory: 2Gi}
+          requests: {cpu: 25m, memory: 256Mi}
+          limits: {memory: 1Gi}
     services:
       actualbudget:
         ports:
@@ -97,7 +97,7 @@ workloads:
         securityContext:
           readOnlyRootFilesystem: false
         resources:
-          requests: {cpu: 100m, memory: 256Mi}
+          requests: {cpu: 25m, memory: 192Mi}
           limits: {memory: 512Mi}
     services:
       http-api:

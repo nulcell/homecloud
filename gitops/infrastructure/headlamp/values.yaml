@@ -34,14 +34,6 @@ initContainers:
       - mountPath: /build/plugins
         name: headlamp-plugins
 
-  # KubeVirt: virtual machine management
-  - name: kubevirt-plugin
-    image: ghcr.io/naval-group/headlamp-kubevirt:0.3.1
-    command: [/bin/sh, -c, "mkdir -p /build/plugins && cp -r /plugins/kubevirt /build/plugins/"]
-    volumeMounts:
-      - mountPath: /build/plugins
-        name: headlamp-plugins
-
   # Plugin Catalog (tarball install - no container image published)
   - name: plugin-catalog-plugin
     image: docker.io/library/alpine:3
@@ -95,21 +87,6 @@ initContainers:
       - mountPath: /build/plugins
         name: headlamp-plugins
 
-  # KEDA: ScaledObject and ScaledJob views
-  - name: keda-plugin
-    image: docker.io/library/alpine:3
-    command:
-      - /bin/sh
-      - -c
-      - |
-        mkdir -p /build/plugins &&
-        wget -qO /tmp/keda-plugin.tar.gz \
-          https://github.com/headlamp-k8s/plugins/releases/download/keda-0.1.2/headlamp-k8s-keda-0.1.2.tar.gz &&
-        tar -xzf /tmp/keda-plugin.tar.gz -C /build/plugins/
-    volumeMounts:
-      - mountPath: /build/plugins
-        name: headlamp-plugins
-
   # --- Optional: uncomment to enable ---
 
   # Kyverno: policy and report views (enable when Kyverno is deployed)
@@ -127,22 +104,6 @@ initContainers:
   #     - mountPath: /build/plugins
   #       name: headlamp-plugins
 
-  # # Kubescape: security posture assessment
-  # - name: kubescape-plugin
-  #   image: quay.io/kubescape/headlamp-plugin:v0.11.2
-  #   command: ["/bin/sh", "-c", "mkdir -p /build/plugins && cp -r /plugins/* /build/plugins/"]
-  #   volumeMounts:
-  #     - mountPath: /build/plugins
-  #       name: headlamp-plugins
-
-  # Flux: GitOps management (enable if switching from ArgoCD to Flux)
-  # - name: flux-plugin
-  #   image: ghcr.io/headlamp-k8s/headlamp-plugin-flux:v0.6.0
-  #   command: [/bin/sh, -c, "mkdir -p /build/plugins && cp -r /plugins/* /build/plugins/"]
-  #   volumeMounts:
-  #     - mountPath: /build/plugins
-  #       name: headlamp-plugins
-
   # Knative: serverless workload management (enable when Knative is deployed)
   # - name: knative-plugin
   #   image: ghcr.io/headlamp-k8s/headlamp-plugin-knative:v0.3.0-beta
@@ -151,17 +112,25 @@ initContainers:
   #     - mountPath: /build/plugins
   #       name: headlamp-plugins
 
-  # Gatekeeper: OPA policy enforcement UI (tarball install - no container image published)
-  # - name: gatekeeper-plugin
+  # KubeVirt: virtual machine management (enable when KubeVirt is deployed)
+  # - name: kubevirt-plugin
+  #   image: ghcr.io/naval-group/headlamp-kubevirt:0.3.1
+  #   command: [/bin/sh, -c, "mkdir -p /build/plugins && cp -r /plugins/kubevirt /build/plugins/"]
+  #   volumeMounts:
+  #     - mountPath: /build/plugins
+  #       name: headlamp-plugins
+
+  # KEDA: ScaledObject and ScaledJob views (enable when KEDA is deployed)
+  # - name: keda-plugin
   #   image: docker.io/library/alpine:3
   #   command:
   #     - /bin/sh
   #     - -c
   #     - |
   #       mkdir -p /build/plugins &&
-  #       wget -qO /tmp/gk-plugin.tar.gz \
-  #         https://github.com/sozercan/gatekeeper-headlamp-plugin/releases/download/0.2.0/gatekeeper-headlamp-plugin-0.2.0.tar.gz &&
-  #       tar -xzf /tmp/gk-plugin.tar.gz -C /build/plugins/
+  #       wget -qO /tmp/keda-plugin.tar.gz \
+  #         https://github.com/headlamp-k8s/plugins/releases/download/keda-0.1.2/headlamp-k8s-keda-0.1.2.tar.gz &&
+  #       tar -xzf /tmp/keda-plugin.tar.gz -C /build/plugins/
   #   volumeMounts:
   #     - mountPath: /build/plugins
   #       name: headlamp-plugins
@@ -180,8 +149,8 @@ service:
 
 resources:
   requests:
-    cpu: 100m
-    memory: 128Mi
+    cpu: 20m
+    memory: 64Mi
   limits:
     cpu: 500m
     memory: 256Mi

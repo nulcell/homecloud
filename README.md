@@ -54,63 +54,34 @@ Versions live next to the manifests - `gitops/*/*/kustomization.yaml` for chart 
 
 | Layer | Deployed |
 | --- | --- |
-| [`infrastructure/`](gitops/infrastructure/) wave 0 | cert-manager, external-dns, external-secrets, gateway, headlamp, infra-app-httproutes, keda, kube-prometheus-stack, loki, longhorn, metrics-server, reloader, runtime-classes, secrets |
+| [`infrastructure/`](gitops/infrastructure/) wave 0 | cert-manager, external-dns, external-secrets, gateway, headlamp, infra-app-httproutes, kube-prometheus-stack, loki, longhorn, metrics-server, reloader, runtime-classes, secrets |
 | [`operators/`](gitops/operators/) wave 5 | cnpg, falco, tailscale |
 | [`security/`](gitops/security/) wave 10 | falco, trivy |
 | `services/` wave 15 | nothing while KubeVirt is parked |
 | [`apps/`](gitops/apps/) wave 100 | actual-budget, authentik, cloudflared, fitness, gatus, mealie, media-stack, n8n, portfolio |
 
-[`gitops/experimental/`](gitops/experimental/) is a staging area - no ApplicationSet reads it, so nothing in it runs. It mirrors the layers: `apps/` holds homarr, outline, speedtest-tracker, uptime-kuma and the `restore-test` and `pitr-test` drill apps; `infrastructure/` rancher; `operators/` kubevirt, mariadb and seaweedfs; `services/` kubevirt and seaweedfs; `security/` kubescape.
+[`gitops/experimental/`](gitops/experimental/) is a staging area - no ApplicationSet reads it, so nothing in it runs. It mirrors the layers: `apps/` holds outline and the `restore-test` and `pitr-test` drill apps; `infrastructure/` keda; `operators/` kubevirt, mariadb and seaweedfs; `services/` kubevirt and seaweedfs.
 
 ## Roadmap
 
-- [x] Talos cluster - 1 control plane (scheduling on) + 1 worker.
-- [x] Infrastructure:
-  - [x] [Cilium](https://cilium.io/) CNI with eBPF datapath (no kube-proxy).
-  - [x] [Cilium Gateway API](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/) - `internal` and `external` Gateways, L2-announced on the LAN.
-  - [x] [ArgoCD](https://argoproj.github.io/cd/) for GitOps.
-  - [x] [External Secrets](https://external-secrets.io/) + 1Password as the runtime secret path.
-  - [x] [external-dns](https://github.com/kubernetes-sigs/external-dns) for dynamic DNS records via Cloudflare.
-  - [x] [cert-manager](https://cert-manager.io/) for TLS certificates (DNS-01).
-  - [x] [Longhorn](https://longhorn.io/) for replicated block storage.
-  - [x] [kube-prometheus-stack](https://github.com/prometheus-operator/kube-prometheus) for metrics, alerting and Grafana.
-  - [x] [Grafana Loki](https://grafana.com/oss/loki/) + [Alloy](https://grafana.com/docs/alloy/) for log aggregation.
-  - [x] [Headlamp](https://headlamp.dev/) in-cluster.
-  - [x] [Kata Containers](https://katacontainers.io/) RuntimeClass for untrusted code (n8n runs under it).
+Open work only; what already runs is listed above.
+
+- Platform:
   - [ ] [KubeVirt](https://kubevirt.io/) + CDI for VMs on Kubernetes - parked in `gitops/experimental/`.
-  - [x] [CNPG](https://cloudnativepg.io/) for Postgres. [mariadb-operator](https://github.com/mariadb-operator/mariadb-operator) is parked in `gitops/experimental/`.
-  - [x] [Tailscale operator](https://tailscale.com/kb/1236/kubernetes-operator) for remote access.
-  - [x] [Renovate](https://docs.renovatebot.com/) for chart and image versions.
-  - [x] [SOPS](https://github.com/getsops/sops) + age for the bootstrap 1Password credential (not wired into ArgoCD). See [cluster/docs/argocd.md](cluster/docs/argocd.md#secrets).
-- [x] Applications:
-  - [x] Media stack - Jellyfin, Seerr, Radarr, Sonarr, Bazarr, Prowlarr, qBittorrent behind Gluetun.
-  - [x] [n8n](https://n8n.io/) for workflow automation.
-  - [x] [Authentik](https://goauthentik.io/) for SSO.
-  - [x] [Mealie](https://mealie.io/) recipes, [Actual Budget](https://actualbudget.org/), [Gatus](https://gatus.io/) status page on `status.nulcell.com` (replaced Uptime Kuma, parked in `gitops/experimental/`).
-  - [x] [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) publishing internal apps to the internet.
-  - [x] Portfolio website - Astro + nginx on `nulcell.com`.
-- [ ] Serverless and Messaging:
-  - [ ] [RabbitMQ Operator](https://github.com/rabbitmq/cluster-operator) for messaging.
-  - [ ] [Knative Operators](https://knative.dev/docs/install/operator/knative-with-operators/) for serverless workloads.
-    - [ ] [Serving](https://knative.dev/docs/serving/) for request-driven autoscaling.
-    - [ ] [Eventing](https://knative.dev/docs/eventing/) for event-driven architecture.
-    - [ ] [RabbitMQ plugin](https://knative.dev/docs/install/eventing/rabbitmq-install/) for messaging events.
-- [ ] Security tooling:
-  - [x] [Falco](https://falco.org/) (modern eBPF) + [Falcosidekick](https://github.com/falcosecurity/falcosidekick) + [Falco Talon](https://docs.falco-talon.org/) for runtime detection and automated response.
-  - [x] [Trivy Operator](https://aquasecurity.github.io/trivy-operator/) for continuous vulnerability and config scanning, with the Headlamp plugin.
-  - [ ] [Kyverno](https://kyverno.io/) for policy enforcement and configuration validation. See [gitops/security/README.md](gitops/security/README.md).
+  - [ ] Non-privileged GPU device plugin, so Jellyfin can drop `privileged: true`.
+  - [ ] etcd backups (Longhorn and Postgres are [already backed up](cluster/docs/backup-restore.md)).
+  - [ ] Alert delivery - Alertmanager has no receiver yet.
+- Serverless:
+  - [ ] [Knative Operator](https://knative.dev/docs/install/operator/knative-with-operators/) with [Serving](https://knative.dev/docs/serving/) and [Eventing](https://knative.dev/docs/eventing/).
+- Applications:
+  - [ ] SparkyFitness.
+- Security ([details](gitops/security/README.md)):
+  - [ ] [Kyverno](https://kyverno.io/) for policy enforcement.
   - [ ] [Policy Reporter](https://kyverno.github.io/policy-reporter/) for aggregating `PolicyReport` CRDs.
-- [ ] Provisioning:
-  - [x] [helmfile](https://helmfile.readthedocs.io/) bootstrap ([`cluster/bootstrap/helmfile.yaml`](cluster/bootstrap/helmfile.yaml)).
+- Provisioning:
   - [ ] Terraform + Terragrunt for Talos + bootstrap - plan in [cluster/docs/terraform.md](cluster/docs/terraform.md).
   - [ ] Pi-hole (DNS + DHCP) + netboot + Tailscale on a Raspberry Pi for bare-metal provisioning.
-- [ ] Testing:
-  - [ ] [Kube-monkey](https://github.com/asobti/kube-monkey) for chaos testing.
-- [x] Backups ([runbook](cluster/docs/backup-restore.md)):
-  - [x] Longhorn volume backups to [AWS S3](https://aws.amazon.com/s3/) (opt-in per PVC).
-  - [x] CNPG barman-cloud backups to S3 for gatus, mealie, n8n and authentik.
-  - [x] Point-in-time restore drill, rehearsed with `gitops/experimental/apps/pitr-test` (steps in the runbook).
-- [ ] HA home cluster.
+- HA home cluster:
   - [ ] 2.5GbE network upgrade for cluster nodes.
   - [ ] Dedicated control-plane nodes with similar mini-pcs (1 -> 3, never 2).
   - [ ] 2-3 additional workers with other hardware.

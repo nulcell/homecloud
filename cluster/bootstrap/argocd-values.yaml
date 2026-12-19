@@ -20,9 +20,10 @@ server:
     # -- Maximum number of replicas for the Argo CD server [HPA]
     maxReplicas: 3
     # -- Average CPU utilization percentage for the Argo CD server [HPA]
-    targetCPUUtilizationPercentage: 75
-    # -- Average memory utilization percentage for the Argo CD server [HPA]
-    targetMemoryUtilizationPercentage: 75
+    targetCPUUtilizationPercentage: 80
+    targetMemoryUtilizationPercentage: ~ # extra pods don't lower per-pod memory
+    behavior:
+      scaleUp: {stabilizationWindowSeconds: 180} # ignore sync bursts
   service:
     type: LoadBalancer # Cilium L2 pool issues the IP
   ingress:
@@ -48,7 +49,7 @@ server:
       enabled: true
 
 redis-ha:
-  enabled: false # single-node; HA Redis is wasteful here
+  enabled: false # needs 3 nodes
 
 redis:
   resources:
@@ -67,22 +68,28 @@ controller:
   resources:
     requests:
       cpu: 100m
-      memory: 512Mi
+      memory: 1Gi
     limits:
       cpu: 2000m
-      memory: 2048Mi
+      memory: 3Gi
   metrics:
     enabled: true
     serviceMonitor:
       enabled: true
 
 applicationSet:
+  resources:
+    requests: {cpu: 10m, memory: 96Mi}
+    limits: {memory: 384Mi}
   metrics:
     enabled: true
     serviceMonitor:
       enabled: true
 
 notifications:
+  resources:
+    requests: {cpu: 10m, memory: 64Mi}
+    limits: {memory: 128Mi}
   metrics:
     enabled: true
     serviceMonitor:
@@ -98,16 +105,17 @@ repoServer:
     # -- Enable Horizontal Pod Autoscaler ([HPA]) for the repo server
     enabled: true
     # -- Minimum number of replicas for the repo server [HPA]
-    minReplicas: 1
+    minReplicas: 2
     # -- Maximum number of replicas for the repo server [HPA]
     maxReplicas: 3
     # -- Average CPU utilization percentage for the repo server [HPA]
-    targetCPUUtilizationPercentage: 75
-    # -- Average memory utilization percentage for the repo server [HPA]
-    targetMemoryUtilizationPercentage: 75
+    targetCPUUtilizationPercentage: 80
+    targetMemoryUtilizationPercentage: ~
+    behavior:
+      scaleUp: {stabilizationWindowSeconds: 180} # ignore sync bursts
   resources:
     requests:
-      cpu: 100m
+      cpu: 250m
       memory: 256Mi
     limits:
       cpu: 2000m # High ceiling for rapid manifest generation

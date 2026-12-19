@@ -51,10 +51,9 @@ Never labeled: `media-stack-data` (restore it with `manifests/loader-ssh.yaml`) 
 
 Labeled in git: the `media-stack-*-config` PVCs (one per app), `actualbudget-server-data`, `mealie-files` and `opengym-data`. Everything else (Grafana, Alertmanager, Loki, Redis, Postgres - see below) is deliberately not backed up by Longhorn. To back up another PVC whose chart cannot set labels, add a kustomize `patches` entry that adds them.
 
-A new volume gets 2 replicas. Existing volumes are raised once:
+Every volume gets 2 replicas. Check:
 
 ```bash
-kubectl -n longhorn-system patch volumes.longhorn.io <vol> --type merge -p '{"spec":{"numberOfReplicas":2}}'
 kubectl -n longhorn-system get volumes.longhorn.io -o custom-columns=VOL:.status.kubernetesStatus.pvcName,REPLICAS:.spec.numberOfReplicas,HEALTH:.status.robustness
 ```
 

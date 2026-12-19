@@ -16,7 +16,7 @@ operator:
   replicas: 1
   vulnerabilityScannerEnabled: true
   sbomGenerationEnabled: true
-  clusterSbomCacheEnabled: true
+  clusterSbomCacheEnabled: false
   exposedSecretScannerEnabled: true
   configAuditScannerEnabled: true
   rbacAssessmentScannerEnabled: true
@@ -27,6 +27,10 @@ operator:
   # (ClientServer) and the server URL, so neither is set below.
   builtInTrivyServer: true
 
+resources:
+  requests: {cpu: 50m, memory: 512Mi}
+  limits: {memory: 1536Mi}
+
 image:
   pullSecrets:
     - name: dockerhub-credentials
@@ -34,6 +38,10 @@ image:
 trivy:
   storageClassName: longhorn
   storageSize: 5Gi
+  server:
+    resources:
+      requests: {cpu: 100m, memory: 512Mi}
+      limits: {cpu: 1, memory: 1536Mi}
   # DockerHub credentials for pulling the trivy scanner image in scan job pods.
   imagePullSecret: "dockerhub-credentials"
 

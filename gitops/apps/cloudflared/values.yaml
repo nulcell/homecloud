@@ -40,9 +40,6 @@ configMaps:
             service: http://mealie.mealie.svc.cluster.local:9000
           - hostname: gym.nulcell.com
             service: http://opengym.fitness.svc.cluster.local:8080
-          - hostname: meridian-demo.nulcell.com
-            service: https://cilium-gateway-external.gateway.svc.cluster.local
-            originRequest: {httpHostHeader: meridian.external.nulcell.com, noTLSVerify: true}
           - service: http_status:404
         metrics: 0.0.0.0:2000
         metrics-update-freq: 5s
@@ -84,7 +81,7 @@ workloads:
             initialDelaySeconds: 10
             periodSeconds: 10
         resources:
-          requests: {cpu: 100m, memory: 64Mi}
+          requests: {cpu: 20m, memory: 64Mi}
           limits: {memory: 128Mi}
     networkPolicy:
       egress:
@@ -111,7 +108,6 @@ workloads:
       register-www: {<<: *register, env: {DOMAIN: www.nulcell.com}}
       register-recipes: {<<: *register, env: {DOMAIN: recipes.nulcell.com}}
       register-gym: {<<: *register, env: {DOMAIN: gym.nulcell.com}}
-      register-meridian: {<<: *register, env: {DOMAIN: meridian-demo.nulcell.com}}
     containers:
       done:
         image: *image
@@ -141,7 +137,6 @@ persistence:
         register-www: *cert
         register-recipes: *cert
         register-gym: *cert
-        register-meridian: *cert
   credentials-json:
     type: secret
     name: credentials-json

@@ -4,7 +4,14 @@ apiVersion: instance.falcosecurity.dev/v1alpha1
 kind: Falco
 metadata:
   name: falco
-spec: {}
+spec:
+  podTemplateSpec:
+    spec:
+      containers:
+        - name: falco
+          resources:
+            requests: {cpu: 500m, memory: 512Mi}
+            limits: {cpu: "2", memory: 1Gi}
 ---
 # Merged into /etc/falco/config.d on top of the operator's default falco.yaml.
 apiVersion: artifact.falcosecurity.dev/v1alpha1

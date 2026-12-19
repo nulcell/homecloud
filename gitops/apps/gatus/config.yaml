@@ -39,8 +39,6 @@ ui:
   buttons:
     - name: Portfolio
       link: https://nulcell.com
-    # - name: Meridian Demo
-    #   link: https://meridian-demo.nulcell.com
     - name: Authentik
       link: https://auth.nulcell.com
     - name: Actual Budget
@@ -91,7 +89,6 @@ announcements: []
 #       success-threshold: 2
 #       send-on-resolved: true
 
-# Mirrors the Uptime Kuma monitors (paused ones omitted).
 endpoints:
   # ── Internal ────────────────────────────────────────────────────────────────
   - name: ArgoCD
@@ -154,16 +151,6 @@ endpoints:
       - "[STATUS] < 300"
       # Public site: also watch the cert.
       - "[CERTIFICATE_EXPIRATION] > 168h"
-
-  # - name: Meridian Demo
-  #   group: Apps
-  #   url: https://meridian-demo.nulcell.com/api/v1/info
-  #   method: GET
-  #   interval: 60s
-  #   client:
-  #     timeout: 10s
-  #   conditions:
-  #     - "[STATUS] < 300"
 
   - name: Authentik
     group: Apps

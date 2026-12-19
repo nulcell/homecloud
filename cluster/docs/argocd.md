@@ -152,11 +152,10 @@ flowchart TB
 
 ### SOPS (bootstrap only)
 
-[`/.sops.yaml`](../../.sops.yaml) + age encrypt one file: [`bootstrap/onepassword-credentials.sops.yaml`](../bootstrap/), decrypted by the helmfile hook on your machine. ArgoCD decrypts nothing - the ksops CMP sidecar is gone - so don't put SOPS files under `gitops/`.
+[`/.sops.yaml`](../../.sops.yaml) + age encrypt one file: [`bootstrap/onepassword-credentials.sops.yaml`](../bootstrap/), decrypted by the helmfile hook on your machine. ArgoCD decrypts nothing, so don't put SOPS files under `gitops/`.
 
 - `encrypted_regex: ^(data|stringData)$` - only Secret payloads are encrypted; metadata stays diff-friendly.
 - `age:` public key. Private half lives at `~/.config/sops/age/keys.txt`; back it up in 1Password.
-- To re-wire ArgoCD: add the `viaductoss/ksops` CMP sidecar to `repoServer.extraContainers`, mount an age-key Secret at `SOPS_AGE_KEY_FILE`, and set `plugin.name: kustomize-sops` on the ApplicationSet templates.
 
 ## Gateway + cert-manager
 
@@ -177,8 +176,8 @@ external-dns watches `gateway-httproute` + `ingress` sources and syncs every HTT
 ## Operating
 
 - **Add an app**: drop `gitops/apps/<name>/kustomization.yaml` (+ resources), commit, push. AppSet picks it up.
-- **Remove an app**: delete the directory. The ApplicationSets add no deletion finalizer, so the Application disappears but its resources stay - delete the namespace yourself (`kubectl delete ns <app>`).
-- **Park something without deleting it**: move it under `gitops/experimental/` - no ApplicationSet reads that tree.
+- **Remove an app**: delete the directory. The ApplicationSets add no deletion finalizer, so the Application disappears but its resources stay - delete the namespace yourself (`kubectl delete ns <app>`), plus any CRDs and other cluster-scoped objects it installed.
+- **Park something without deleting it**: move it under `gitops/experimental/` - no ApplicationSet reads that tree. Its cluster resources need the same manual cleanup.
 - **Pause every app while debugging**: give the `default` AppProject an always-on deny sync window, which blocks automated sync and self-heal but keeps status updating: `kubectl -n argocd patch appproject default --type merge -p '{"spec":{"syncWindows":[{"kind":"deny","schedule":"* * * * *","duration":"24h","applications":["*"],"namespaces":["*"],"clusters":["*"]}]}}'`; remove it with `-p '{"spec":{"syncWindows":null}}'`. One app: set `selfHeal: false` on it. Full shutdown: [`shutdown.md`](shutdown.md).
 - **Stuck Terminating**: `kubectl patch <kind> <name> -p '{"metadata":{"finalizers":[]}}' --type=merge`.
 
@@ -187,4 +186,4 @@ external-dns watches `gateway-httproute` + `ingress` sources and syncs every HTT
 - [ArgoCD docs](https://argo-cd.readthedocs.io/) · [ApplicationSet generators](https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/Generators/)
 - [Cilium Gateway API](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/)
 - [External Secrets](https://external-secrets.io/) · [1Password provider](https://external-secrets.io/latest/provider/1password-sdk/)
-- [SOPS](https://github.com/getsops/sops) · [ksops](https://github.com/viaduct-ai/kustomize-sops)
+- [SOPS](https://github.com/getsops/sops)

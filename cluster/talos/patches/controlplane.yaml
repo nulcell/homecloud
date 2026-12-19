@@ -19,6 +19,10 @@ certExtraSANs:
   - 10.10.17.5
 extraArgs:
   enable-aggregator-routing: "true"
+resources:
+  requests:
+    cpu: 250m
+    memory: 3Gi
 ---
 # Bind to all addresses so kube-prometheus-stack can scrape them.
 apiVersion: v1alpha1

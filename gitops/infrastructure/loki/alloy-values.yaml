@@ -2,6 +2,9 @@ controller:
   type: deployment
 
 alloy:
+  resources:
+    requests: {cpu: 20m, memory: 192Mi}
+    limits: {memory: 512Mi}
   configMap:
     content: |
       // Discover pods across all namespaces; infra/system namespaces are
@@ -25,7 +28,7 @@ alloy:
         // gitops/operators, and gitops/security namespaces.
         rule {
           source_labels = ["__meta_kubernetes_namespace"]
-          regex         = "kube-system|kube-public|kube-node-lease|monitoring|loki|longhorn-system|cnpg-system|kubevirt|falco|kubescape"
+          regex         = "kube-system|kube-public|kube-node-lease|monitoring|loki|longhorn-system|cnpg-system|kubevirt|falco"
           action        = "drop"
         }
 

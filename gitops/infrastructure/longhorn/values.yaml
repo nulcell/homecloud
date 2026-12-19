@@ -8,10 +8,19 @@ defaultSettings:
   defaultDataLocality: best-effort
   # Drain proceeds while another healthy replica exists; needs replica >= 2
   nodeDrainPolicy: block-if-contains-last-replica
-  # Guaranteed instance manager CPU
-  guaranteedInstanceManagerCPU: 12
+  # % of node CPU reserved for volume I/O, not a cap. Changes only apply while all volumes are detached.
+  guaranteedInstanceManagerCPU: 4
 
   replicaAutoBalance: "least-effort"
+
+# One per node.
+csi:
+  attacherReplicaCount: 2
+  provisionerReplicaCount: 2
+  resizerReplicaCount: 2
+  snapshotterReplicaCount: 2
+longhornGlobalManager:
+  replicas: 2
 
 persistence:
   defaultClass: true
@@ -31,7 +40,7 @@ defaultBackupStore:
 longhornManager:
   resources:
     requests:
-      cpu: 250m
+      cpu: 150m
       memory: 512Mi # Increased baseline to handle cluster state mapping safely
     limits:
       memory: 1024Mi # Soft limit to shield node against heavy state synchronizations

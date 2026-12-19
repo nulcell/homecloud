@@ -112,7 +112,7 @@ workloads:
           readiness:
             httpGet: {path: /healthz/readiness, port: http}
         resources:
-          requests: {cpu: 250m, memory: 512Mi}
+          requests: {cpu: 150m, memory: 512Mi}
           limits: {memory: 1Gi}
         securityContext:
           readOnlyRootFilesystem: false
@@ -145,14 +145,15 @@ workloads:
     imagePullSecrets: *pull
     podSecurityContext: *psc
     pdb: {enabled: true, maxUnavailable: 1}
-    autoscaling:
+    autoscaling: # on 80% CPU (chart default); idle memory alone sits near its request
       enabled: true
       type: hpa
       minReplicas: 1
       maxReplicas: 10
-      metrics:
-        - {type: Resource, resource: {name: memory, target: {type: Utilization, averageUtilization: 80}}}
-        - {type: Resource, resource: {name: cpu, target: {type: Utilization, averageUtilization: 80}}}
+      behavior:
+        scaleUp: # sustained load only, one worker at a time
+          stabilizationWindowSeconds: 180
+          policies: [{type: Pods, value: 1, periodSeconds: 60}]
     initContainers:
       npm-install: *npm-install
     containers:
@@ -181,7 +182,7 @@ workloads:
           readiness:
             httpGet: {path: /healthz/readiness, port: http}
         resources:
-          requests: {cpu: 500m, memory: 512Mi}
+          requests: {cpu: 200m, memory: 512Mi}
           limits: {cpu: 2000m, memory: 1Gi}
         securityContext:
           readOnlyRootFilesystem: false
@@ -207,7 +208,7 @@ workloads:
           readiness:
             httpGet: {path: /healthz, port: runner-health}
         resources:
-          requests: {cpu: 100m, memory: 32Mi}
+          requests: {cpu: 100m, memory: 128Mi}
           limits: {cpu: 2000m, memory: 512Mi}
         securityContext:
           readOnlyRootFilesystem: false

@@ -7,8 +7,7 @@ workloads:
       runAsUser: 101
       runAsGroup: 101
       fsGroup: 101
-    # Single-node cluster today, so ScheduleAnyway - DoNotSchedule would leave the
-    # second replica pending until the control plane grows to 3 nodes.
+    # ScheduleAnyway: both replicas must fit on one node while the other is down for upgrades.
     topologySpreadConstraints:
       - maxSkew: 1
         topologyKey: kubernetes.io/hostname
@@ -32,8 +31,8 @@ workloads:
             periodSeconds: 5
             timeoutSeconds: 3
         resources:
-          requests: {cpu: 100m, memory: 128Mi}
-          limits: {memory: 256Mi}
+          requests: {cpu: 10m, memory: 32Mi}
+          limits: {memory: 128Mi}
     services:
       portfolio:
         ports:
@@ -41,9 +40,6 @@ workloads:
     networkPolicy:
       ingress:
         - gateway
-        # Unverified whether homarr widgets use the internal Service URL -
-        # allowed for now, tighten once confirmed unused.
-        - {namespace: homarr, port: http}
 
 persistence:
   tmp:
