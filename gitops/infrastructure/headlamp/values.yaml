@@ -80,7 +80,52 @@ initContainers:
       - mountPath: /build/plugins
         name: headlamp-plugins
 
+  # AI Assistant (provider is configured in the UI)
+  - name: ai-assistant-plugin
+    image: docker.io/library/alpine:3
+    command:
+      - /bin/sh
+      - -c
+      - |
+        mkdir -p /build/plugins &&
+        wget -qO /tmp/ai-assistant-plugin.tar.gz \
+          https://github.com/headlamp-k8s/plugins/releases/download/ai-assistant-0.5.0-alpha/headlamp-k8s-ai-assistant-0.5.0-alpha.tar.gz &&
+        tar -xzf /tmp/ai-assistant-plugin.tar.gz -C /build/plugins/
+    volumeMounts:
+      - mountPath: /build/plugins
+        name: headlamp-plugins
+
+  # KEDA: ScaledObject and ScaledJob views
+  - name: keda-plugin
+    image: docker.io/library/alpine:3
+    command:
+      - /bin/sh
+      - -c
+      - |
+        mkdir -p /build/plugins &&
+        wget -qO /tmp/keda-plugin.tar.gz \
+          https://github.com/headlamp-k8s/plugins/releases/download/keda-0.1.2/headlamp-k8s-keda-0.1.2.tar.gz &&
+        tar -xzf /tmp/keda-plugin.tar.gz -C /build/plugins/
+    volumeMounts:
+      - mountPath: /build/plugins
+        name: headlamp-plugins
+
   # --- Optional: uncomment to enable ---
+
+  # Kyverno: policy and report views (enable when Kyverno is deployed)
+  # - name: kyverno-plugin
+  #   image: docker.io/library/alpine:3
+  #   command:
+  #     - /bin/sh
+  #     - -c
+  #     - |
+  #       mkdir -p /build/plugins &&
+  #       wget -qO /tmp/kyverno-plugin.tar.gz \
+  #         https://github.com/headlamp-k8s/plugins/releases/download/kyverno-0.2.0-alpha/headlamp-k8s-kyverno-0.2.0-alpha.tar.gz &&
+  #       tar -xzf /tmp/kyverno-plugin.tar.gz -C /build/plugins/
+  #   volumeMounts:
+  #     - mountPath: /build/plugins
+  #       name: headlamp-plugins
 
   # # Kubescape: security posture assessment
   # - name: kubescape-plugin
