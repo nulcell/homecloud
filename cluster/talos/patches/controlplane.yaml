@@ -4,12 +4,13 @@ machine:
     - k8s.nulcell.com # the VIP's DNS name
     - 10.10.25.25 # the VIP
     - 10.10.17.5 # node #1
-cluster:
-  etcd:
-    advertisedSubnets:
-      - 10.10.16.0/20
-    extraArgs:
-      listen-metrics-urls: http://0.0.0.0:2381 # kube-prometheus-stack; pins metrics off 2383
+---
+apiVersion: v1alpha1
+kind: EtcdMemberConfig
+advertisedSubnets:
+  - 10.10.16.0/20
+extraArgs:
+  listen-metrics-urls: http://0.0.0.0:2381 # kube-prometheus-stack; pins metrics off 2383
 ---
 apiVersion: v1alpha1
 kind: KubeAPIServerConfig
