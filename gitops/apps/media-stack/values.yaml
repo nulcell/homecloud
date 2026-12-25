@@ -141,7 +141,7 @@ workloads:
       strategy: { type: Recreate }
     containers:
       radarr:
-        image: { repository: lscr.io/linuxserver/radarr, tag: 7.0.3 }
+        image: { repository: lscr.io/linuxserver/radarr, tag: 7.1.2 }
         ports: { web: 7878 }
         resources:
           requests: { cpu: 50m, memory: 512Mi }
@@ -235,7 +235,7 @@ workloads:
           requests: { cpu: 50m, memory: 256Mi }
           limits: { memory: 1Gi }
       qbittorrent:
-        image: { repository: lscr.io/linuxserver/qbittorrent, tag: 5.3.1 }
+        image: { repository: lscr.io/linuxserver/qbittorrent, tag: 5.3.2 }
         env:
           WEBUI_PORT: "8080"
         # The VPN is the dependency worth restarting on; the WebUI is too slow
