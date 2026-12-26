@@ -351,3 +351,9 @@ flowchart TB
     prom --> graf
     loki --> graf
 ```
+
+### Mermaid details
+
+```mermaid
+  info
+```
