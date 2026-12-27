@@ -88,7 +88,7 @@ Open work only; what already runs is listed above.
 
 ## Architecture
 
-Top to bottom: who connects, how traffic enters, what runs, where data lives, and the hardware underneath.
+Top to bottom: who connects, how traffic enters, what runs, where data lives, and the hardware underneath. For the C4 model views, see [`C4.md`](C4.md).
 
 ```mermaid
 flowchart TB
@@ -202,6 +202,7 @@ The rest of the picture, one flow per diagram:
 | Git to cluster, and secrets | [`cluster/docs/argocd.md`](cluster/docs/argocd.md) |
 | Bare node to GitOps | [`cluster/README.md`](cluster/README.md#bootstrap-order) |
 | Backups and restores | [`cluster/docs/backup-restore.md`](cluster/docs/backup-restore.md) |
+| C4 views: context, containers, every request route, data, platform, observability, deployment | [`C4.md`](C4.md) |
 | Threat detection and scanning | [`gitops/security/README.md`](gitops/security/README.md) |
 
 ### Network
